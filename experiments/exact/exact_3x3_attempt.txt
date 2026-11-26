@@ -1,0 +1,30 @@
+instances/stappert2026/quadratic_buffer/instance_10_3_100_1.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_10_3_100_0.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_10_3_100_2.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_10_3_100_3.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_10_3_100_4.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_10_3_100_5.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_10_3_100_6.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_10_3_100_7.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_10_3_100_8.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_10_3_100_9.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_15_3_100_0.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_15_3_100_1.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_15_3_100_2.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_15_3_100_3.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_15_3_100_4.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_15_3_100_5.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_15_3_100_6.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_15_3_100_7.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_15_3_100_8.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_15_3_100_9.mix exact status=unsolved
+instances/stappert2026/quadratic_buffer/instance_5_3_100_0.mix exact cost=24 states=44638458 time=170.16
+instances/stappert2026/quadratic_buffer/instance_5_3_100_1.mix exact cost=25 states=41616874 time=120.68
+instances/stappert2026/quadratic_buffer/instance_5_3_100_3.mix exact cost=23 states=39401411 time=88.44
+instances/stappert2026/quadratic_buffer/instance_5_3_100_2.mix exact cost=24 states=43635227 time=114.14
+instances/stappert2026/quadratic_buffer/instance_5_3_100_4.mix exact cost=24 states=45898493 time=112.52
+instances/stappert2026/quadratic_buffer/instance_5_3_100_5.mix exact cost=24 states=41427357 time=105.22
+instances/stappert2026/quadratic_buffer/instance_5_3_100_6.mix exact cost=23 states=45973517 time=146.58
+instances/stappert2026/quadratic_buffer/instance_5_3_100_7.mix exact cost=26 states=48608095 time=172.57
+instances/stappert2026/quadratic_buffer/instance_5_3_100_8.mix exact cost=25 states=47181628 time=250.34
+instances/stappert2026/quadratic_buffer/instance_5_3_100_9.mix exact cost=24 states=44293139 time=228.20

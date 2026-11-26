@@ -1,0 +1,34 @@
+#pragma once
+
+#include <string>
+
+#include "solvers/solver.hpp"
+
+namespace paintshop {
+
+// Rolling-horizon exact DP, adapted from Epping (2004, PhD thesis, ch. 8) to the fully flexible variant.
+// Each window runs a 0-1 BFS over store/retrieve operations (forced greedy retrievals) until the next `window` cars
+// are stored, expanding at most `max_states` states. Among the states that reach the end of the window (or, if the
+// window was truncated, those with the most progress) it picks:
+//   select = "cost"  : minimum cost (ties: fragmentation bound, then lane transitions), as in Epping;
+//   select = "bound" : minimum cost + fragmentation bound (ties: transitions), our reinforcement.
+// The first half of the window is executed and the procedure repeats.
+// Deviations from Epping: he uses operation mode B3 (constant flow, 60 % occupancy) and windows 2l in {3, 5, 7};
+// here operations are fully flexible and window in {4, 6, 8}, with max_states = 50000 as in Epping.
+struct EppingParams {
+    int window = 6;
+    long long max_states = 50000;
+    std::string select = "cost";  // "cost" or "bound"
+};
+
+class EppingSolver : public Solver {
+public:
+    explicit EppingSolver(EppingParams p) : p_(std::move(p)) {}
+    std::string name() const override { return "epping"; }
+    Result solve(const Instance& I) override;
+
+private:
+    EppingParams p_;
+};
+
+}  // namespace paintshop

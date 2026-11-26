@@ -1,0 +1,189 @@
+# Research log
+
+Chronological notes of the pilot (November 2026), translated from the original log. File references point to the
+current layout: raw results in `experiments/<experiment>/`, tables in `experiments/tables/`.
+
+## Reference paper
+
+Stappert, Lutz, Brammer and Neumann, EJOR 332(1), 2026, pp. 52–65 (arXiv 2504.02644).
+
+- **Method:** PPO with action masking. They prove that greedy retrieval is optimal (retrieve from the lane whose front
+  has the current color) and add fast-track and greedy-storage masks. The policy is sampled for 5 minutes.
+- **Baselines:** Gurobi with their ILP and with the ILP of Wu et al. 2021; greedy and fill-rate greedy (best Fu/Fl pair
+  of a 101×101 grid per instance); greedy storage with RL retrieval; MSA (Epping and Hochstättler 2003, retrieval-only
+  DP with greedy storage); SA (neighborhood = permutations within store or retrieve segments).
+- **Metric:** ARPD against the best solution found by any method. **No lower bounds**; Gurobi does not prove
+  optimality even on 2×2 after 10 h.
+- **Signals of margin:** no method dominates. RL wins most groups at 5 min, but on 8×8 the fill-rate greedy (10
+  colors) and the SA (15 colors) are better. With 10 h, the SA reaches 0–0.5 % on 8×8. On 2×2, Gurobi (10 h) beats RL
+  by 5–12 %. There is no beam search or tree search among the baselines.
+
+## Data
+
+Instances from Mendeley Data (doi 10.17632/zbg64f6vb3.1, CC BY 4.0), in `instances/stappert2026/`: quadratic buffer
+170, rectangular buffer 110, initially filled buffer 170, imbalanced color distributions 340.
+
+## Implementation and first results (2026-11-21)
+
+- Simulator with verification (the output must be a permutation of the input; the cost is recomputed), fill-rate
+  greedy, beam search over "store in lane i" / "retrieve from lane i" with forced greedy retrieval, duplicate detection
+  and lane symmetry. First guide (`lbtr`): cost + distinct remaining colors + 10⁻³ · transitions inside the lanes.
+- Exact solver: 0-1 uniform-cost search. With and without forced greedy retrieval it finds the same optimum.
+
+**2×2 (30 instances, `experiments/exact/exact_2x2.txt`):** the exact solver needs about 0.1 s per instance (Gurobi did
+not finish in 10 h in the paper). The beam search is optimal on 30/30 with β = 1000 (< 1 s) and on 20/30 with
+β = 100. Since the paper's RL is 5.3–11.9 % above Gurobi (10 h) on 2×2 and Gurobi cannot beat the optimum, the RL is
+at least 5–12 % above the optimum.
+
+## Calibration with the supplementary material (`experiments/tables/calibration.txt`)
+
+- Their greedy heuristics (Appendix J, Algorithms 2 and 3) were reimplemented literally (`greedy-paper` solver).
+- The mean of "their best solution at 5 min" implied by each greedy and its ARPD (Table F.1) **agrees between the two
+  greedies** (±1–2 changes), so the instance reading and the cost count match theirs.
+- **Absolute anchor (Table H.1, deterministic RL on 8×8):** the implied value gives 30.5 and 46.5 against the
+  published 31.7 and 48.1, within ~4 %.
+- On 2×2 the optimum is 42.1, 57.6 and 66.2 (5, 10, 15 colors). The paper's best at 5 min is ~46, ~66, ~74 and the
+  RL with sampling ~47, ~69, ~77: **9–15 % above the optimum**. Gurobi with 10 h is ~6–7 % above the optimum.
+- An earlier implied comparison that used our pilot fill-rate greedy (`greedy-fill`) was not reliable (that greedy is
+  worse than theirs) and was replaced by this calibration.
+
+## Flow continuity (secondary metric of the paper, Sec. 6.6)
+
+The metric is the longest run of only stores or only retrievals. Without a cap, the beam search (β = 1000) almost
+fills and empties the buffer (8×8 initially filled: mean 62.4 of 64), the behavior the paper criticizes in the SA and
+Gurobi (`experiments/tables/flow_max_run.txt`). With a cap K on the run (`--run-cap`), the cost is unchanged (±1) for
+K = 10 or 20 in every group; with K = 5 it rises only on 8×8 (17.4 → 20.4 and 25.5 → 29.8), still below the implied RL
+(`experiments/tables/flow_run_cap.txt`).
+
+## Novelty review (2026-11-21)
+
+- **Exact DP: already exists in essence.** Epping (2004), PhD thesis, ch. 7 (flexible variant), uses the same state,
+  duplicate detection, lane symmetry, forced greedy retrieval, Spieckermann's fragmentation bound and an MSA upper
+  bound. Our contribution there is computational (certified optima of Stappert's instances).
+- **Beam search: partially new.** There is no beam search for physical multi-lane buffers. Epping's rolling-horizon
+  truncated DP (ch. 8) exists, and a beam search for virtual resequencing (Xu and Zhou 2016, not verified).
+- Stappert et al. cite Epping and Hochstättler (2003) but only implement the retrieval-only MSA.
+
+## Fragmentation guide (`fragtr`; `experiments/tables/main_results.txt`)
+
+The guide uses the fragmentation bound of Spieckermann/Epping instead of the number of remaining colors.
+
+| guide | β = 1k | β = 10k |
+|---|---|---|
+| lbtr | 602.2 | 575.4 |
+| fragtr | **588.0** | **567.9** |
+| best of the paper with 10 h (implied) | — | 672.8 |
+
+(Sum of the means of the 17 groups of the main set.) The lbtr rows come from the first version of the beam search;
+with the duplicate-detection key of the fragtr runs (which also includes the current exclusive run), lbtr with width
+1k gives 608.2, so the advantage of fragtr is somewhat larger than in this table (see experiments/README.md). Against the best of the paper with 10 h, fragtr with β = 10k
+(≤ 103 s) wins 15 of 17 groups; it loses on 15_7x7 (28.1 vs ~27.7) and 15_8x8 (23.6 vs ~22.6).
+
+## Other sets (`experiments/tables/other_sets.txt`)
+
+Same calibration (Tables F.3–F.5 and Table 6), 0 invalid solutions. Sum of group means against the best of the paper
+at 5 min:
+
+| set | best of the paper | RL | beam β = 10k | groups won |
+|---|---|---|---|---|
+| initially filled | 957.0 | 972.5 | **770.8** | 17/17 |
+| imbalanced, exponential | 693.8 | 719.1 | **512.0** | 17/17 |
+| imbalanced, linear | 687.6 | 720.6 | **527.5** | 17/17 |
+| rectangular (10 colors) | 338.2 | 350.5 | **255.3** | 11/11 |
+
+On the imbalanced sets with 15 colors the two greedies differ by up to ~4 changes, so the calibration is less precise
+there. The paper reports no 10-h runs for these sets.
+
+## Exact 3×3 optima (A*; `experiments/exact/astar_3x3_quadratic.txt`, `experiments/tables/optimality.txt`)
+
+The 20 instances with 10 and 15 colors were solved with A* (fragmentation bound, beam search upper bound): 5–12 min
+(10 colors) and 45–92 min (15 colors), with 1e8–1.3e9 states. The 5-color 3×3 optima come from the exact solver.
+
+| group | mean optimum | fragtr 1k | fragtr 10k | lbtr 10k |
+|---|---|---|---|---|
+| 10 colors, 3×3 | 38.0 | 41.4 (+8.9 %) | 39.8 (+4.7 %) | 39.9 (+5.0 %) |
+| 15 colors, 3×3 | 48.7 | 53.2 (+9.2 %) | 51.4 (+5.5 %) | 51.5 (+5.7 %) |
+
+The beam search with width 10k (~20 s) reaches the optimum in none of these 20 instances. 4×4 optima are out of reach
+of this A*: on 10-color 4×4 the bound stays at 11 against an upper bound of 28 after 1e7 states, and the limit is
+memory, so splitting the search across machines does not help.
+
+A* on the 3×3 instances of the other sets: 50 of 90 results are in `experiments/exact/astar_3x3_other_sets.txt`. The
+other 40 runs finished, but their lines were lost because two machines appended to the same shared file; they have to
+be rerun.
+
+## Epping (2004, ch. 8) adapted, and ablation of the beam search (2026-11-22; `experiments/tables/ablation.txt`)
+
+**Adaptation of Epping** (`epping` solver): rolling horizon, exact DP (0-1 BFS) over flexible operations until the
+next w cars are stored, with at most M expanded states; the first half of the window is executed and the procedure
+repeats. In a truncated window, the state with the most progress is chosen. End state: `--select cost` = minimum cost,
+as Epping (ties: fragmentation bound, then transitions); `--select bound` = cost + bound (our reinforcement).
+Deviations: Epping uses operation mode B3 (constant flow, 60 % occupancy) and 2l ∈ {3,5,7}; here operations are
+flexible and w ∈ {4,6,8}, with M = 50,000 as in Epping. With M = 1e6 on 15_8x8_0 it gives 34 (w=8, 836 s) and 42
+(w=12, 602 s), against 25 for the beam search with width 1k (11 s).
+
+| method | sum | mean time |
+|---|---|---|
+| Epping, best single configuration (bound, w=6) | 679.2 | 20 s |
+| Epping, best of 6 per instance (oracle) | 648.7 | 115 s (sum) |
+| beam without guide, 1k / 10k | 817.8 / 771.8 | 2 / 29 s |
+| beam lbtr, 1k / 10k | 602.2 / 575.4 | 4 / 41 s |
+| beam fragtr, 1k / 10k | 588.0 / 567.9 | 4 / 42 s |
+| paper: implied best at 10 h | 672.8 | 36,000 s |
+
+- **The guide is the key ingredient.** Without it, the beam search is worse than Epping and than the paper on buffers
+  ≥ 4×4 (10_8x8: 44.6 vs 15.4).
+- The fragmentation bound improves on the remaining-colors bound by ~2 % with width 1k and ~1 % with 10k.
+- **Epping 2004, adapted, already matches the best of the paper at 10 h**; the paper did not compare with it.
+
+## Completeness of lane-assignment encodings (`experiments/tables/decoder_completeness.txt`)
+
+Before writing an SA over lane assignments (the representation of Chen et al. 2022/2023), a restricted A* measured the
+best cost reachable with each decoder on the 30 instances of 2×2 (`astar --decoder A|B|C`):
+
+| decoder | instances at the optimum | excess (+1 / +2 / +3) |
+|---|---|---|
+| A: retrieve the front of the chosen lane only if it is full | 7/30 | 15 / 5 / 3 |
+| B: A + j fronts of the chosen lane retrieved before storing | 16/30 | 10 / 4 / 0 |
+| C: A + j early retrievals, each from the lane with the longest front block | 12/30 | 14 / 3 / 1 |
+
+No rule-based decoder is complete: the optimum requires choosing explicitly from which lane and when to retrieve. A
+complete encoding needs either a DP that computes the retrieval schedule of an assignment (as in GA-RDP) or a sequence
+of operations with repair.
+
+## SA with a complete representation (2026-11-22; `experiments/tables/sa_60s.txt`)
+
+`sa` solver: lane assignment + DP of the retrieval schedule. Tuned on 6 instances (`experiments/sa/sa_tuning_*.txt`):
+T0 = 0.5, Tf = 0.01, decoder width 10 during the search and 5000 at the end, start from the greedy of Stappert
+(Algorithm 2). With 60 s and seed 1 it sums 573.8 (beam 10k: 567.9). The SA is better with 15 colors on 3×3–7×7 (on
+15_7x7 it gives 25.8, below the best of the paper at 10 h, ~27.7); the beam search is better with 5 colors, on 10
+colors 7×7 and 8×8, and on 15_8x8. The per-instance minimum of both sums 557.7.
+
+## Published per-instance results (figshare; `experiments/tables/literature_comparison.txt`)
+
+Replication package of the action-masking paper by the same group (C&IE 2025), in `experiments/literature/lutz2025/`.
+Its 170 instances are identical to the Mendeley ones.
+
+- `ps_results_per_instance.csv` is in reward units: changes = 100 − value. None of their values is below our proven
+  optima. The beam search with width 10k improves on their RL (all masks), their greedy and their Gurobi on **170 of
+  170 instances**. Their RL is 13–39 % above the optimum on 2×2 and 3×3.
+- Their code uses the same model as ours (retrieve the front, a change if the color differs, the first car counts,
+  greedy retrieval forced by a mask).
+- Their group means (`ps_results_*_colors.csv`) are 1–4 % above our implied RL in all 17 groups, which validates the
+  ARPD calibration with an independent absolute reference.
+
+## Hybrid: beam 1k + SA from its assignment (discarded; `experiments/tables/hybrid.txt`)
+
+SA for 55 s (T0 = 0.1, decoder width 30) starting from the assignment of the beam search with width 1k: sum 564.7,
+about 0.5 % better than the beam search with width 10k. Discarded: the gain is small and matching its time with the
+other methods is awkward.
+
+## Beam 10k vs SA with matched time and 5 seeds (2026-11-22; `experiments/tables/sa_time_matched.txt`)
+
+On each instance the SA receives the (rounded) time of the beam search with width 10k; seeds 1–5. Wilcoxon
+signed-rank test per group, beam vs the mean of the 5 seeds, with Holm correction over the 17 groups.
+
+- Only 5_3x3 and 5_4x4 are significant (p_Holm = 0.033, in favor of the beam search). In the other 15 groups the two
+  methods are indistinguishable; sums: beam 567.9, SA 577.6 (mean of seeds).
+- With n = 10 per group the power is low: "no difference" does not prove equivalence.
+- The spread between SA seeds is about 2 changes from 3×3 on; the beam search is deterministic.

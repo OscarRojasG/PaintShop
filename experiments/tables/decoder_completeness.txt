@@ -1,0 +1,4 @@
+decoder  optimal/30  excess over the optimum (+1/+2/+3...)  description
+A         7/30       +1:15 / +2:5 / +3:3                    store in the chosen lane; retrieve its front first only if it is full
+B        16/30       +1:10 / +2:4                           A + retrieve j >= 0 fronts of the chosen lane before storing
+C        12/30       +1:14 / +2:3 / +3:1                    A + j >= 0 early retrievals, each from the lane with the longest front block
