@@ -1,5 +1,6 @@
 #include "solvers/factory.hpp"
 
+#include <set>
 #include <stdexcept>
 
 #include "solvers/astar.hpp"
@@ -12,22 +13,42 @@
 namespace paintshop {
 
 std::string solvers_usage() {
-    return "Solvers and options:\n"
+    return "Commands:\n"
+           "  paintshop <solver> <instance.mix> [--option value ...]   run a solver, print one CSV row\n"
+           "  paintshop header <solver>                               print the CSV header of a solver\n"
+           "  paintshop verify <instance.mix> <solution.csv>          check a solution and print its cost\n"
+           "\n"
+           "Solvers and options:\n"
            "  greedy-paper   Greedy and fill-rate greedy of Stappert et al. (Appendix J), best of a 101x101 grid\n"
            "  greedy-fill    Our pilot fill-rate greedy, best of a 101x101 grid\n"
            "  beam           Beam search\n"
            "                   --beta N (1000)  --guide fragtr|frag|lbtr|lb|none (fragtr)\n"
-           "                   --run-cap K (0 = unlimited)  --assignment-out FILE\n"
+           "                   --tr-weight W (default of the guide)\n"
+           "                   --run-cap K (0 = unlimited)  --cap-penalty P (0.5)\n"
+           "                   --tie-break progress|key|generation|fill|cost-low|cost-high|random:<seed>\n"
+           "                   --assignment-out FILE  --solution-out FILE  --stats-out FILE\n"
            "  epping         Rolling-horizon DP adapted from Epping (2004)\n"
-           "                   --window W (6)  --max-states M (50000)  --select cost|bound (cost)\n"
+           "                   --window W (6)  --max-states M (50000)  --select cost|bound (cost)  --solution-out FILE\n"
            "  sa             Simulated annealing over lane assignments\n"
-           "                   --time-limit SEC (60)  --decoder-width B (10)  --final-width B (5000)\n"
+           "                   --time-limit CPU-SEC (60)  --decoder-width B (10)  --final-width B (5000)\n"
            "                   --t0 T (0.5)  --tf T (0.01)  --seed S (1)  --init-assignment FILE\n"
-           "                   --max-iterations K (0 = wall clock)\n"
+           "                   --max-iterations K (0 = CPU time)  --solution-out FILE\n"
            "  sa-check       Truncated vs exact decoder on random assignments   --samples N (100)\n"
            "  exact          Exact 0-1 uniform-cost search (2x2 buffers)      --no-greedy\n"
            "  astar          Exact A* with the fragmentation bound\n"
            "                   --ub UB (required)  --max-states-millions M (200)  --decoder full|A|B|C (full)\n";
+}
+
+std::vector<std::string> solver_columns(const std::string& name) {
+    if (name == "greedy-paper") return PaperGreedySolver().columns();
+    if (name == "greedy-fill") return FillRateGreedySolver().columns();
+    if (name == "beam") return BeamSearchSolver({}).columns();
+    if (name == "epping") return EppingSolver({}).columns();
+    if (name == "sa") return SimulatedAnnealingSolver({}).columns();
+    if (name == "sa-check") return DecoderCheckSolver(0).columns();
+    if (name == "exact") return ExactBfsSolver(false).columns();
+    if (name == "astar") return AStarSolver({}).columns();
+    throw std::runtime_error("unknown solver: " + name);
 }
 
 std::unique_ptr<Solver> make_solver(const std::string& name, const Options& opt) {
@@ -40,28 +61,39 @@ std::unique_ptr<Solver> make_solver(const std::string& name, const Options& opt)
         return std::make_unique<FillRateGreedySolver>();
     }
     if (name == "beam") {
-        opt.check_allowed({"beta", "guide", "run-cap", "assignment-out"});
+        opt.check_allowed({"beta", "guide", "tr-weight", "run-cap", "cap-penalty", "tie-break", "assignment-out",
+                           "solution-out", "stats-out"});
         BeamSearchParams p;
         p.beta = opt.get_int("beta", p.beta);
         p.guide = opt.get_string("guide", p.guide);
+        p.tr_weight = opt.get_double("tr-weight", p.tr_weight);
         p.run_cap = opt.get_int("run-cap", p.run_cap);
+        p.cap_penalty = opt.get_double("cap-penalty", p.cap_penalty);
+        p.tie_break = opt.get_string("tie-break", p.tie_break);
         p.assignment_out = opt.get_string("assignment-out", p.assignment_out);
+        p.solution_out = opt.get_string("solution-out", p.solution_out);
+        p.stats_out = opt.get_string("stats-out", p.stats_out);
+        static const std::set<std::string> tie_breaks = {"progress", "key", "generation", "fill", "cost-low",
+                                                         "cost-high"};
+        if (!tie_breaks.count(p.tie_break) && p.tie_break.rfind("random:", 0) != 0)
+            throw std::runtime_error("beam: unknown --tie-break " + p.tie_break);
         if (p.guide != "fragtr" && p.guide != "frag" && p.guide != "lbtr" && p.guide != "lb" && p.guide != "none")
             throw std::runtime_error("beam: unknown guide " + p.guide);
         return std::make_unique<BeamSearchSolver>(p);
     }
     if (name == "epping") {
-        opt.check_allowed({"window", "max-states", "select"});
+        opt.check_allowed({"window", "max-states", "select", "solution-out"});
         EppingParams p;
         p.window = opt.get_int("window", p.window);
         p.max_states = opt.get_long("max-states", p.max_states);
         p.select = opt.get_string("select", p.select);
+        p.solution_out = opt.get_string("solution-out", p.solution_out);
         if (p.select != "cost" && p.select != "bound") throw std::runtime_error("epping: --select must be cost or bound");
         return std::make_unique<EppingSolver>(p);
     }
     if (name == "sa") {
         opt.check_allowed({"time-limit", "decoder-width", "final-width", "t0", "tf", "seed", "init-assignment",
-                           "max-iterations"});
+                           "max-iterations", "solution-out"});
         SimulatedAnnealingParams p;
         p.time_limit = opt.get_double("time-limit", p.time_limit);
         p.decoder_width = opt.get_int("decoder-width", p.decoder_width);
@@ -71,6 +103,7 @@ std::unique_ptr<Solver> make_solver(const std::string& name, const Options& opt)
         p.seed = opt.get_int("seed", p.seed);
         p.init_assignment = opt.get_string("init-assignment", p.init_assignment);
         p.max_iterations = opt.get_long("max-iterations", p.max_iterations);
+        p.solution_out = opt.get_string("solution-out", p.solution_out);
         return std::make_unique<SimulatedAnnealingSolver>(p);
     }
     if (name == "sa-check") {

@@ -16,8 +16,8 @@ def rounded(x):
 
 
 def main():
-    lbtr = load("beam_lbtr/beam_lbtr_quadratic.txt")
-    frag = load("beam_fragtr/beam_fragtr_quadratic.txt")
+    lbtr = load("beam_lbtr/beam_lbtr_quadratic.csv")
+    frag = load("beam_fragtr/beam_fragtr_quadratic.csv")
     imp = implied_values()
 
     def mean(recs, g, beta, field="cost", cast=int):

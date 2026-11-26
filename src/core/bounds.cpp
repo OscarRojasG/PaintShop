@@ -26,22 +26,7 @@ int remaining_colors_bound(const Instance& I, const SuffixColors& suffix, const 
 }
 
 int fragmentation_bound(const Instance& I, const SuffixColors& suffix, const State& s) {
-    std::vector<int> mx(I.C + 1, 0);
-    for (auto& d : s.lane) {
-        std::vector<int> cnt(I.C + 1, 0);
-        int pr = -1;
-        for (int x : d) {
-            if (x != pr) cnt[x]++;
-            pr = x;
-        }
-        for (int c = 1; c <= I.C; c++) mx[c] = std::max(mx[c], cnt[c]);
-    }
-    int lb = 0;
-    for (int c = 1; c <= I.C; c++) {
-        if (mx[c] > 0) lb += mx[c];
-        else if (suffix[s.u][c] && c != s.cur) lb++;
-    }
-    return lb;
+    return fragmentation_bound(I.C, suffix, s.u, s.cur, s.lane, [](int x) { return x; });
 }
 
 int lane_transitions(const State& s) {

@@ -1,7 +1,12 @@
 # Research log
 
-Chronological notes of the pilot (November 2026), translated from the original log. File references point to the
-current layout: raw results in `experiments/<experiment>/`, tables in `experiments/tables/`.
+Chronological notes of the pilot (November 2026), translated from the original log.
+
+**The numbers below are those of the pilot.** After the pilot, two issues in the duplicate detection of the beam
+search were fixed (states that differed only in the current exclusive run were not merged, and among duplicates the
+first one generated was kept instead of the cheapest), ties were made independent of the standard library, and every
+experiment that runs on a workstation was rerun with the final code. Current values are in `experiments/tables/`.
+The pilot results and code are in the git tag `pilot` (raw results in `experiments/*/*.txt` there).
 
 ## Reference paper
 
@@ -187,3 +192,15 @@ signed-rank test per group, beam vs the mean of the 5 seeds, with Holm correctio
   methods are indistinguishable; sums: beam 567.9, SA 577.6 (mean of seeds).
 - With n = 10 per group the power is low: "no difference" does not prove equivalence.
 - The spread between SA seeds is about 2 changes from 3×3 on; the beam search is deterministic.
+
+## Pending after the pilot (2026-11-26)
+
+- **Rerun every A* 3×3 run with the final code and the timing protocol** (one process per machine, CPU time), on the
+  main set and the other sets, so that the reported optima, states and times come from the same code and conditions
+  as the rest. The pilot runs used other machines and the pilot code; their optima are valid, but the rerun keeps the
+  methodology uniform. Up to ~1.3e9 states and more than 100 GB for 15 colors: every pilot run finished with a limit
+  of 160 GB per process, so a machine with ~190 GB, used by one process at a time, is enough. About a day of
+  computation. Not urgent.
+- With that rerun, `exact.sh` must also cover the 5-color 3×3 instances of the main set (their pilot optima came from
+  the exact solver, which the script only runs on 2×2), and the 40 A* results of the other sets lost in the pilot
+  (rerun afterwards, all solved) are replaced by the new runs.

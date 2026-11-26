@@ -7,6 +7,8 @@
 #include <stdexcept>
 #include <utility>
 
+#include "core/solution.hpp"
+#include "core/state.hpp"
 #include "core/verify.hpp"
 #include "solvers/lane_assignment_decoder.hpp"
 #include "utils/timer.hpp"
@@ -75,23 +77,38 @@ Result SimulatedAnnealingSolver::solve(const Instance& I) {
     std::mt19937_64 rng;
     rng.seed(p_.seed);
 
+    // The time limit covers the whole run: the search stops early enough to leave time for the final decoding of the
+    // best assignment, estimated by the time of the final decoding of the start.
     std::vector<int> a = greedy_assignment(I);
-    int g0 = D.evaluate(a, Bf);
-    if (!p_.init_assignment.empty()) {
+    std::vector<std::pair<char, int>> start_ops, ops;
+    int g0, f0;
+    double t_dec = timer.elapsed();
+    if (p_.init_assignment.empty()) {
+        g0 = f0 = D.evaluate(a, Bf, &start_ops);
+    } else {
+        g0 = D.evaluate(a, Bf);
         std::ifstream fa(p_.init_assignment);
         if (!fa) throw std::runtime_error("cannot open assignment file: " + p_.init_assignment);
         for (int u = 0; u < N; u++) fa >> a[u];
+        t_dec = timer.elapsed();
+        f0 = D.evaluate(a, Bf, &start_ops);
     }
+    const double final_decoding = timer.elapsed() - t_dec;
     std::vector<int> start = a;
     int ca = D.evaluate(a, Bs);
     std::vector<int> best = a;
     int cb = ca;
     long long it = 0, acc = 0;
     std::uniform_real_distribution<double> U(0, 1);
-    auto clock = [&]() { return p_.max_iterations > 0 ? T * (double)it / p_.max_iterations : timer.elapsed(); };
+    // Search interval [t_begin, t_end] of the clock; the temperature goes from T0 to Tf over it. With max_iterations
+    // the clock counts iterations (reproducible runs) and the interval is [0, T].
+    const bool by_iterations = p_.max_iterations > 0;
+    const double t_begin = by_iterations ? 0 : timer.elapsed();
+    const double t_end = by_iterations ? T : T - final_decoding;
+    auto clock = [&]() { return by_iterations ? T * (double)it / p_.max_iterations : timer.elapsed(); };
     double tnow = 0;
-    while ((tnow = clock()) < T) {
-        double temp = T0 * std::pow(Tf / T0, tnow / T);
+    while ((tnow = clock()) < t_end) {
+        double temp = T0 * std::pow(Tf / T0, (tnow - t_begin) / (t_end - t_begin));
         for (int rep = 0; rep < 20; rep++) {
             std::vector<int> b = a;
             int mv = rng() % 3;
@@ -120,14 +137,15 @@ Result SimulatedAnnealingSolver::solve(const Instance& I) {
             }
         }
     }
-    std::vector<std::pair<char, int>> ops;
-    int fin = D.evaluate(best, Bf, &ops);
-    {  // never worse than the start
-        std::vector<std::pair<char, int>> ops0;
-        int f0 = D.evaluate(start, Bf, &ops0);
-        if (f0 < fin) {
-            fin = f0;
-            ops = ops0;
+    // The reported solution is never worse than the start; the start is not decoded again.
+    int fin = f0;
+    ops = start_ops;
+    if (best != start) {
+        std::vector<std::pair<char, int>> best_ops;
+        int fb = D.evaluate(best, Bf, &best_ops);
+        if (fb <= f0) {
+            fin = fb;
+            ops = best_ops;
         }
     }
 
@@ -135,13 +153,25 @@ Result SimulatedAnnealingSolver::solve(const Instance& I) {
     r.add_fixed("time_limit", T, 0);
     r.add("decoder_width", Bs);
     r.add("final_width", Bf);
-    r.add_fixed("t0", T0, 2);
-    r.add_fixed("tf", Tf, 2);
+    r.add_fixed("t0", T0, 3);
+    r.add_fixed("tf", Tf, 3);
     r.add("seed", p_.seed);
+    r.add("start", std::string(p_.init_assignment.empty() ? "greedy" : "file"));
     r.add("greedy_start", g0);
     r.add("best_search", cb);
     r.add("cost", fin);
-    r.add("valid", verify_operations(I, ops, fin));
+    // Full solution: the decoder's operations plus the forced greedy retrievals.
+    Simulator S(I);
+    State full;
+    full.lane = I.init;
+    S.greedy_retrieve(full);
+    for (auto [o, lane] : ops) {
+        if (o == 'S') S.store(full, lane);
+        else S.retrieve(full, lane);
+        S.greedy_retrieve(full);
+    }
+    if (!p_.solution_out.empty()) write_solution(p_.solution_out, full.moves);
+    r.add("valid", verify_operations(I, ops, fin) && evaluate_solution(I, full.moves) == fin);
     r.add("iterations", it);
     r.add("accepted", acc);
     r.add_fixed("time", timer.elapsed(), 2);

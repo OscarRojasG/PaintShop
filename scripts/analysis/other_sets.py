@@ -11,8 +11,8 @@ from paper_data import EXPONENTIAL_FOLDER, LINEAR_FOLDER, OTHER_SETS, RECTANGULA
 
 
 def main():
-    greedy = load("greedy/greedy_paper_other_sets.txt")
-    beam = load("beam_fragtr/beam_fragtr_other_sets.txt")
+    greedy = load("greedy/greedy_paper_other_sets.csv")
+    beam = load("beam_fragtr/beam_fragtr_other_sets.csv")
     bad = sum(r["valid_greedy"] != "1" or r["valid_fill"] != "1" for r in greedy) + sum(r["valid"] != "1" for r in beam)
     G, F = defaultdict(dict), defaultdict(dict)
     B, T = defaultdict(lambda: defaultdict(dict)), defaultdict(list)

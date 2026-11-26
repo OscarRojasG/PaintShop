@@ -16,6 +16,9 @@ namespace paintshop {
 class PaperGreedySolver : public Solver {
 public:
     std::string name() const override { return "greedy-paper"; }
+    std::vector<std::string> columns() const override {
+        return {"greedy", "valid_greedy", "greedy_fill", "fl", "fu", "valid_fill", "time"};
+    }
     Result solve(const Instance& I) override;
 
     static int algorithm2(const Instance& I, State* out = nullptr);
@@ -27,6 +30,7 @@ public:
 class FillRateGreedySolver : public Solver {
 public:
     std::string name() const override { return "greedy-fill"; }
+    std::vector<std::string> columns() const override { return {"cost", "fu", "fl", "valid", "time"}; }
     Result solve(const Instance& I) override;
 
     static int run(const Instance& I, double Fu, double Fl, State* out = nullptr);

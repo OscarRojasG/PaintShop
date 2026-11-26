@@ -16,7 +16,7 @@ namespace paintshop {
 // Start: the greedy heuristic of Stappert et al. (Algorithm 2), or an assignment read from a file
 // (e.g. exported by the beam search). The reported solution is never worse than the start.
 struct SimulatedAnnealingParams {
-    double time_limit = 60;   // seconds
+    double time_limit = 60;   // CPU seconds (utils/timer.hpp)
     int decoder_width = 10;   // decoder width during the search
     int final_width = 5000;   // decoder width for the final evaluation
     double t0 = 0.5;          // initial temperature
@@ -24,14 +24,19 @@ struct SimulatedAnnealingParams {
     int seed = 1;
     std::string init_assignment = "";  // optional file with the initial assignment (N integers)
     // If > 0, the "clock" of the cooling schedule and of the stopping rule is iterations / max_iterations * time_limit
-    // instead of the wall clock. Makes runs reproducible (used by the regression tests).
+    // instead of the CPU time. Makes runs reproducible (used by the regression tests).
     long long max_iterations = 0;
+    std::string solution_out = "";  // if set, writes the solution (see core/solution.hpp)
 };
 
 class SimulatedAnnealingSolver : public Solver {
 public:
     explicit SimulatedAnnealingSolver(SimulatedAnnealingParams p) : p_(std::move(p)) {}
     std::string name() const override { return "sa"; }
+    std::vector<std::string> columns() const override {
+        return {"time_limit", "decoder_width", "final_width", "t0", "tf", "seed", "start", "greedy_start",
+                "best_search", "cost", "valid", "iterations", "accepted", "time"};
+    }
     Result solve(const Instance& I) override;
 
     // Initial assignment from Stappert et al., Algorithm 2 (greedy storage; retrieve when every lane holds a car).
@@ -47,6 +52,9 @@ class DecoderCheckSolver : public Solver {
 public:
     explicit DecoderCheckSolver(int samples) : samples_(samples) {}
     std::string name() const override { return "sa-check"; }
+    std::vector<std::string> columns() const override {
+        return {"samples", "diff_width50", "diff_width500", "sum_width50", "sum_exact", "time"};
+    }
     Result solve(const Instance& I) override;
 
 private:

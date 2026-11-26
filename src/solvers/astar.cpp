@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/bounds.hpp"
 #include "utils/timer.hpp"
 
 namespace paintshop {
@@ -20,18 +21,15 @@ Result AStarSolver::solve(const Instance& I) {
     if (dec != "full" && dec != "A" && dec != "B" && dec != "C") throw std::runtime_error("astar: unknown decoder " + dec);
     Timer timer;
 
-    std::vector<std::vector<char>> suf(N + 1, std::vector<char>(C + 1, 0));
-    for (int n = N - 1; n >= 0; n--) {
-        suf[n] = suf[n + 1];
-        suf[n][I.seq[n]] = 1;
-    }
+    SuffixColors suffix = suffix_colors(I);
     struct S {
         int u, cur;
         std::vector<std::string> lane;  // colors encoded as 'A' + color, front first
     };
     auto key = [&](const S& s) {  // lanes sorted: symmetry between identical lanes
         std::string k;
-        k += char(s.u);
+        k += char(s.u & 0xff);  // u in two bytes (N up to 65535)
+        k += char(s.u >> 8);
         k += char(s.cur);
         std::vector<std::string> l = s.lane;
         std::sort(l.begin(), l.end());
@@ -44,21 +42,8 @@ Result AStarSolver::solve(const Instance& I) {
     bool equal_w = std::all_of(I.W.begin(), I.W.end(), [&](int w) { return w == I.W[0]; });
     if (!equal_w) throw std::runtime_error("astar: lanes of different capacity are not supported (symmetry)");
 
-    // Fragmentation bound (Spieckermann; Epping 2004, Lemma 7.1).
-    auto hval = [&](const S& s) {
-        std::vector<int> mx(C + 1, 0);
-        for (auto& l : s.lane) {
-            std::vector<int> cnt(C + 1, 0);
-            for (size_t j = 0; j < l.size(); j++)
-                if (j == 0 || l[j] != l[j - 1]) cnt[l[j] - 'A']++;
-            for (int c = 1; c <= C; c++) mx[c] = std::max(mx[c], cnt[c]);
-        }
-        int h = 0;
-        for (int c = 1; c <= C; c++) {
-            if (mx[c] > 0) h += mx[c];
-            else if (suf[s.u][c] && c != s.cur) h++;
-        }
-        return h;
+    auto hval = [&](const S& s) {  // fragmentation bound (core/bounds.hpp)
+        return fragmentation_bound(C, suffix, s.u, s.cur, s.lane, [](char x) { return x - 'A'; });
     };
     auto norm = [&](S& s) {  // forced greedy retrievals
         bool again = true;
@@ -75,6 +60,7 @@ Result AStarSolver::solve(const Instance& I) {
 
     Result r;
     r.add("decoder", dec);
+    r.add("ub", UB);
     // Priority queue on f = g + h (small integers): buckets.
     std::vector<std::vector<std::pair<int, S>>> bucket(UB + 2);
     std::unordered_map<std::string, int> best;
@@ -111,10 +97,8 @@ Result AStarSolver::solve(const Instance& I) {
                 return r;
             }
             if (++expanded > maxst) {
-                r.add("cost", std::string("?"));
                 r.add("optimal", 0);
                 r.add("lower_bound", fv);
-                r.add("ub", UB);
                 r.add("states", expanded);
                 r.add_fixed("time", timer.elapsed(), 2);
                 return r;

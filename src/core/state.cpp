@@ -4,7 +4,7 @@
 
 namespace paintshop {
 
-std::string State::key() const {
+std::string State::key(bool include_run) const {
     std::string k;
     k.reserve(256);
     k += std::to_string(u) + "|" + std::to_string(cur) + "|";
@@ -12,8 +12,10 @@ std::string State::key() const {
         for (int x : d) k += char('A' + x);
         k += '/';
     }
-    k += last;
-    k += std::to_string(run);
+    if (include_run) {
+        k += last;
+        k += std::to_string(run);
+    }
     return k;
 }
 
@@ -37,21 +39,22 @@ bool Simulator::viable(const State& s) const {
 }
 
 void Simulator::retrieve(State& s, int i) const {
-    s.ops += 'R';
     bump(s, 'R');
     int c = s.lane[i].front();
     s.lane[i].pop_front();
     if (c != s.cur) s.cost++;
     s.cur = c;
-    s.out.push_back(c);
+    if (record) {
+        s.moves.push_back({'R', i});
+        s.out.push_back(c);
+    }
 }
 
 void Simulator::store(State& s, int i) const {
-    s.asg += char(i);
-    s.ops += 'S';
     bump(s, 'S');
     s.lane[i].push_back(I.seq[s.u]);
     s.u++;
+    if (record) s.moves.push_back({'S', i});
 }
 
 void Simulator::greedy_retrieve(State& s) const {
@@ -81,15 +84,22 @@ int Simulator::fill(const State& s) const {
     return f;
 }
 
-int max_exclusive_run(const std::string& ops) {
+int max_exclusive_run(const std::vector<Move>& moves) {
     int mx = 0, run = 0;
     char prev = 0;
-    for (char c : ops) {
-        run = (c == prev) ? run + 1 : 1;
-        prev = c;
+    for (auto& m : moves) {
+        run = (m.op == prev) ? run + 1 : 1;
+        prev = m.op;
         mx = std::max(mx, run);
     }
     return mx;
+}
+
+std::vector<int> lane_assignment(const std::vector<Move>& moves) {
+    std::vector<int> a;
+    for (auto& m : moves)
+        if (m.op == 'S') a.push_back(m.lane);
+    return a;
 }
 
 }  // namespace paintshop

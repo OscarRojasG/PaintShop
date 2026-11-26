@@ -12,6 +12,7 @@ class ExactBfsSolver : public Solver {
 public:
     explicit ExactBfsSolver(bool no_greedy) : no_greedy_(no_greedy) {}
     std::string name() const override { return "exact"; }
+    std::vector<std::string> columns() const override { return {"no_greedy", "cost", "states", "time"}; }
     Result solve(const Instance& I) override;
 
 private:

@@ -15,13 +15,11 @@ DESCRIPTION = {
 
 
 def main():
-    opt = {r["instance"]: int(r["cost"]) for r in load("exact/exact_2x2.txt")}
+    opt = {r["instance"]: int(r["cost"]) for r in load("exact/exact_2x2.csv")}
     out = Report("decoder_completeness.txt")
     out("decoder  optimal/30  excess over the optimum (+1/+2/+3...)  description")
     for dec in "ABC":
-        recs = load(f"decoder_completeness/astar_decoder_{dec}_2x2.txt")
-        # Legacy lines also store the beam cost used to set the bound (equal to the optimum on 2x2).
-        assert all(int(r["beam_cost"]) == opt[r["instance"]] for r in recs if "beam_cost" in r)
+        recs = load(f"decoder_completeness/astar_decoder_{dec}_2x2.csv")
         diff = Counter(int(r["cost"]) - opt[r["instance"]] for r in recs)
         excess = " / ".join(f"+{d}:{diff[d]}" for d in sorted(diff) if d > 0)
         out(f"{dec:7s}  {diff[0]:2d}/{len(recs)}       {excess:38s} {DESCRIPTION[dec]}")

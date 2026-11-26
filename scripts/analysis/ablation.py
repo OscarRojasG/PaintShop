@@ -15,10 +15,10 @@ def main():
         k = (r["colors"], int(r["size"]), r["index"])
         R[cfg][k], T[cfg][k] = int(r["cost"]), float(r["time"])
 
-    for r in load("epping/epping_quadratic.txt"):
+    for r in load("epping/epping_quadratic.csv"):
         add(("eppingf" if r["select"] == "bound" else "epping") + r["window"], r)
-    for rel, guide in (("ablation/beam_none_quadratic.txt", "none"), ("beam_lbtr/beam_lbtr_quadratic.txt", "lbtr"),
-                       ("beam_fragtr/beam_fragtr_quadratic.txt", "fragtr")):
+    for rel, guide in (("ablation/beam_none_quadratic.csv", "none"), ("beam_lbtr/beam_lbtr_quadratic.csv", "lbtr"),
+                       ("beam_fragtr/beam_fragtr_quadratic.csv", "fragtr")):
         for r in load(rel, guide=guide):
             if r["beta"] in ("1000", "10000"):
                 add(f"{guide}{r['beta'][:-3]}k", r)

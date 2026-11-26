@@ -5,13 +5,14 @@ Output: experiments/tables/calibration.txt
 """
 import statistics as st
 
-from common import MAIN_GROUPS, Report, label, load
+from common import MAIN_GROUPS, Report, instance_fields, label, load
+from optimality import optima
 from paper_data import TABLE_F1, TABLE_H1_RL_8X8
 
 
 def implied_values():
     """{group: dict(best_greedy, best_fill, best, rl, rl_det, sa)} implied for the 5-min runs of the paper."""
-    greedy = load("greedy/greedy_paper_quadratic.txt")
+    greedy = load("greedy/greedy_paper_quadratic.csv")
     out = {}
     for j, g in enumerate(MAIN_GROUPS):
         rs = [r for r in greedy if (r["colors"], int(r["size"])) == g]
@@ -24,9 +25,9 @@ def implied_values():
 
 
 def main():
-    beam = load("beam_lbtr/beam_lbtr_quadratic.txt")
-    exact = load("exact/exact_2x2.txt") + [r for r in load("exact/exact_3x3_attempt.txt") if "cost" in r]
-    opt = {(r["colors"], int(r["size"]), r["index"]): int(r["cost"]) for r in exact}
+    beam = load("beam_lbtr/beam_lbtr_quadratic.csv")
+    opt = {(r["colors"], int(r["size"]), r["index"]): o for inst, o in optima().items()
+           for r in [instance_fields(inst)] if r["dataset"] == "quadratic_buffer"}
     imp = implied_values()
     out = Report("calibration.txt")
     out("Best of the paper (5 min) implied by each greedy: M = mean_greedy / (1 + ARPD).  RL = M * (1 + ARPD_RL).")
