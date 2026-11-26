@@ -60,7 +60,8 @@ def section(out, title, files, config, rows_filter=None, top=None):
 def main():
     out = Report("selection.txt")
     out("Configurations selected on the validation set (lowest total cost; rules fixed before running).")
-    beam = ["beam_tuning/validation_b1000_all_sets.csv", "beam_tuning/validation_b10000_quadratic.csv"]
+    beam = ["beam_tuning/validation_b1000_all_sets.csv", "beam_tuning/validation_b10000_quadratic.csv",
+            "beam_tuning/validation_b1000_all_sets_ext.csv", "beam_tuning/validation_b10000_quadratic_ext.csv"]
     config = lambda r: (r["guide"], r["tr_weight"], tie_break_rule(r))  # noqa: E731
     section(out, "Beam search (bound, transition weight, tie-break)", beam, config, top=15)
     for g in ("none", "lb", "frag"):
