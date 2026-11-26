@@ -18,6 +18,7 @@ annealing over lane assignments.
 | Solver | Description |
 |---|---|
 | `beam` | **Proposed.** Beam search over store/retrieve decisions with forced greedy retrievals, duplicate detection and lane symmetry. Nodes are ranked by cost + fragmentation bound + 10⁻³ · transitions inside the lanes (`--guide fragtr`). Other guides are kept for the ablation. |
+| `lns` | Large neighborhood search started from the beam search (width 1k). Each iteration removes a window of consecutive decisions and rebuilds it with a narrow beam search that must reach the same buffer state at the end of the window (tracking which cars stay in which lane), so the rest of the solution is kept. Non-worsening repairs are accepted. |
 | `sa` | Simulated annealing over the lane assignment of every car. Each assignment is decoded by a dynamic program that finds its best retrieval schedule, so the representation is complete. |
 | `epping` | Rolling-horizon exact DP adapted from Epping (2004, ch. 8) to the fully flexible variant. |
 | `greedy-paper` | Greedy and fill-rate greedy heuristics of Stappert et al. (supplementary material, Appendix J), implemented literally. |
@@ -110,6 +111,7 @@ python main_results.py
 | `sa_comparison.py` | Simulated annealing against the beam search: 60 s, and with the time of the beam search on each instance (5 seeds, Wilcoxon with Holm correction) |
 | `decoder_completeness.py` | Best cost reachable with restricted lane-assignment decoders |
 | `flow.py` | Longest exclusive store/retrieve run and the cost of capping it |
+| `lns_comparison.py` | Large neighborhood search: tuning, and 60 s against the beam search (10k) and the SA (60 s), with Wilcoxon and Holm correction and the gap to the optima |
 | `hybrid.py` | Beam search followed by simulated annealing (discarded) |
 
 ### Experiments
@@ -130,12 +132,13 @@ OUT_DIR=/tmp/rerun JOBS=8 scripts/experiments/beam.sh
 | `exact.sh` | Exact optima of the 2×2 instances; with `--all` or a list of instances, A* on 3×3 (needs more than 100 GB of memory for 15 colors) |
 | `decoder_completeness.sh` | Restricted decoders A, B and C on 2×2 |
 | `sa.sh` | Simulated annealing: tuning, 60 s, and time-matched with 5 seeds |
+| `lns.sh` | Large neighborhood search: tuning (`lns.sh tuning`) and 60 s on the main set |
 | `hybrid.sh` | Beam search followed by simulated annealing |
 | `flow.sh` | Longest exclusive run and run caps |
 
 The beam search, Epping's DP, the greedy heuristics and the exact methods are deterministic: rerunning them gives the
-same costs. The simulated annealing stops on wall-clock time, so its results depend on the machine and on the load;
-`--max-iterations` replaces the clock with an iteration count for reproducible runs.
+same costs. The simulated annealing and the large neighborhood search stop on wall-clock time, so their results depend on the machine and on the load;
+in both, `--max-iterations` replaces the clock with an iteration count for reproducible runs.
 
 With GCC on Linux, the deterministic solvers reproduce the stored results exactly (`ctest --test-dir build` runs a
 quick check). Another compiler or standard library may resolve ties differently (`std::nth_element` in the beam

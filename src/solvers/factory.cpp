@@ -7,6 +7,7 @@
 #include "solvers/epping.hpp"
 #include "solvers/exact_bfs.hpp"
 #include "solvers/greedy.hpp"
+#include "solvers/lns.hpp"
 #include "solvers/simulated_annealing.hpp"
 
 namespace paintshop {
@@ -18,6 +19,10 @@ std::string solvers_usage() {
            "  beam           Beam search\n"
            "                   --beta N (1000)  --guide fragtr|frag|lbtr|lb|none (fragtr)\n"
            "                   --run-cap K (0 = unlimited)  --assignment-out FILE\n"
+           "  lns            Large neighborhood search: beam search start, windows repaired by a beam search\n"
+           "                   --beta N (1000)  --repair-width B (200)  --window-min K (10)  --window-max K (40)\n"
+           "                   --time-limit SEC (60)  --max-iterations K (0 = wall clock)  --seed S (1)\n"
+           "                   --repair-guide target|frag (target)\n"
            "  epping         Rolling-horizon DP adapted from Epping (2004)\n"
            "                   --window W (6)  --max-states M (50000)  --select cost|bound (cost)\n"
            "  sa             Simulated annealing over lane assignments\n"
@@ -49,6 +54,23 @@ std::unique_ptr<Solver> make_solver(const std::string& name, const Options& opt)
         if (p.guide != "fragtr" && p.guide != "frag" && p.guide != "lbtr" && p.guide != "lb" && p.guide != "none")
             throw std::runtime_error("beam: unknown guide " + p.guide);
         return std::make_unique<BeamSearchSolver>(p);
+    }
+    if (name == "lns") {
+        opt.check_allowed({"beta", "repair-width", "window-min", "window-max", "time-limit", "max-iterations", "seed",
+                           "repair-guide"});
+        LnsParams p;
+        p.beta = opt.get_int("beta", p.beta);
+        p.repair_width = opt.get_int("repair-width", p.repair_width);
+        p.window_min = opt.get_int("window-min", p.window_min);
+        p.window_max = opt.get_int("window-max", p.window_max);
+        p.time_limit = opt.get_double("time-limit", p.time_limit);
+        p.max_iterations = opt.get_long("max-iterations", p.max_iterations);
+        p.seed = opt.get_int("seed", p.seed);
+        p.repair_guide = opt.get_string("repair-guide", p.repair_guide);
+        if (p.repair_guide != "target" && p.repair_guide != "frag")
+            throw std::runtime_error("lns: --repair-guide must be target or frag");
+        if (p.window_min < 1 || p.window_max < p.window_min) throw std::runtime_error("lns: bad window");
+        return std::make_unique<LnsSolver>(p);
     }
     if (name == "epping") {
         opt.check_allowed({"window", "max-states", "select"});

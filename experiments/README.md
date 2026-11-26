@@ -30,6 +30,8 @@ checked against the tables of the pilot, number by number.
 | `sa/sa_tuning_round{1,2}.txt` | sa, tuning on 6 instances, 60 s | `sa.sh` | (4) |
 | `sa/sa_60s.txt` | sa, 60 s, seed 1, main set | `sa.sh` | (4), (5) |
 | `sa/sa_time_matched.txt` | sa, time of beam 10k, seeds 1–5, main set | `sa.sh` | (4), (6) |
+| `lns/lns_tuning.txt`, `lns/lns_tuning_round2.txt` | lns, tuning on the 6 SA tuning instances, 30 s | `lns.sh tuning` | (7) |
+| `lns/lns_60s.txt` | lns, 60 s, seed 1, windows 20–60, repair width 100, main set | `lns.sh` | (7) |
 | `hybrid/hybrid_{tuning,60s}.txt` | beam 1k + sa 55 s from its assignment | `hybrid.sh` | discarded method |
 | `literature/lutz2025/` | results published by Lutz, Stappert et al. | — | see its `SOURCE.md` |
 
@@ -51,3 +53,6 @@ Notes:
 5. Produced before the rule "the final solution is never worse than the start" was added to the SA.
 6. The time limit of each instance is the time of `beam_fragtr_quadratic.txt` (β = 10k) rounded to the nearest second
    (minimum 1 s).
+7. Produced by the current code (November 2026), 3 parallel processes on a 4-core machine. Wall-clock limit, so reruns
+   give slightly different costs (the configuration 20–60 / 100 appears in both tuning rounds with sums 166 and 165).
+   The 6 tuning instances belong to the main set, as for the SA.

@@ -187,3 +187,44 @@ signed-rank test per group, beam vs the mean of the 5 seeds, with Holm correctio
   methods are indistinguishable; sums: beam 567.9, SA 577.6 (mean of seeds).
 - With n = 10 per group the power is low: "no difference" does not prove equivalence.
 - The spread between SA seeds is about 2 changes from 3×3 on; the beam search is deterministic.
+
+## Large neighborhood search with beam search repair (2026-11-26; `experiments/tables/lns_60s.txt`)
+
+`lns` solver. Start: beam search fragtr with width 1k. A solution is the list of decisions of the beam search
+(store in lane i / retrieve from lane i, forced retrievals implicit). Each iteration picks a window of consecutive
+decisions [i, j) and rebuilds it with a beam search from the state before i that must reach the state before j, so
+the decisions after j are kept and keep their cost. The repair tracks car identities: a car that is in the buffer at
+j must be stored in its lane, a car that leaves before j cannot be behind such a car in a lane, and a car that stays is
+never retrieved. Without this, most repairs on 5×5 and larger never reached the target
+state (e.g. 15_5x5_1: 1146 failures out of 1650 iterations, no improvement); with it, failures fall to ~10–40 %. A
+window that reaches the end of the solution is rebuilt freely (any complete state, fragmentation guide). Repairs that
+are not worse than the current window are accepted (plateau moves). Guide of the repair: cost + number of colors that
+still have to leave before the target, other than the current one, + 10⁻³ · transitions.
+
+**Tuning** (`experiments/tables/lns_tuning.txt`, 6 SA tuning instances, 30 s): windows of 20–60 decisions and repair
+width 100 (sum 165–166, against 172 for beam 10k and 175 for SA 60 s). Short windows (6–20) and wide repairs (1000)
+are worse: the gain comes from large windows explored narrowly.
+
+**Main set, 60 s, seed 1** (3 processes on 4 cores):
+
+| method | sum of group means |
+|---|---|
+| best of the paper with 10 h (implied) | 672.8 |
+| SA 60 s | 573.8 |
+| beam 10k (≤ 103 s) | 567.9 |
+| per-instance minimum of beam 10k and SA 60 s | 557.7 |
+| **LNS 60 s** | **548.1** |
+
+- Over the 170 instances, LNS vs beam 10k: 94 wins / 60 ties / 16 losses (Wilcoxon p = 1e-13); vs SA 60 s: 107 / 51 /
+  12 (p = 2e-16). Per group (n = 10, Holm over 17 groups) no difference is significant, but the LNS mean is the lowest (tied
+  with SA on 15_6x6) in
+  every group with 10 or 15 colors and ≥ 3×3.
+- Gap to the optima: 10_3x3 2.9 % (beam 10k: 4.7 %), 15_3x3 1.8 % (5.5 %), 5_3x3 1.2 % (0 %).
+- Weak spot: 5 colors, 3×3 and 4×4 (24.5 and 15.7 vs 24.2 and 15.4 for beam 10k). With few colors the beam search
+  with width 10k is already near-optimal and the LNS starts from width 1k.
+- Largest gains on large buffers: 10_6x6 20.1 vs 22.1, 10_7x7 16.8 vs 18.8, 15_8x8 21.7 vs 23.6 (−9 to −11 %).
+  The LNS beats the best of the paper with 10 h in all 17 groups, including 15_7x7 and 15_8x8, the two groups the
+  beam search lost.
+
+Pending: seeds 2–5 and a time-matched comparison; the other three sets; repair widths per buffer size; restart from
+beam 10k for few colors.

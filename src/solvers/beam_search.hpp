@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "core/state.hpp"
 #include "solvers/solver.hpp"
 
 namespace paintshop {
@@ -27,6 +28,8 @@ public:
     explicit BeamSearchSolver(BeamSearchParams p) : p_(std::move(p)) {}
     std::string name() const override { return "beam"; }
     Result solve(const Instance& I) override;
+    // Runs the search and returns the best complete state (cost in State::cost; INT_MAX cost if none was found).
+    State search(const Instance& I);
 
 private:
     BeamSearchParams p_;

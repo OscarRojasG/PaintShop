@@ -1,0 +1,18 @@
+Sum of costs on the 6 tuning instances (30 s, seed 1), by window length (decisions) and repair width.
+round 1 (reference: beam 10k 172, SA 60 s 175)
+  window  20-60  width   100  sum  166
+  window  10-40  width   100  sum  172
+  window  10-40  width   300  sum  172
+  window  20-60  width   300  sum  172
+  window  20-60  width  1000  sum  177
+  window  10-40  width  1000  sum  180
+  window   6-20  width   100  sum  183
+  window   6-20  width   300  sum  183
+  window   6-20  width  1000  sum  184
+round 2 (reference: beam 10k 172, SA 60 s 175)
+  window  20-60  width   100  sum  165
+  window  20-60  width    30  sum  167
+  window 40-100  width   100  sum  173
+  window 40-100  width    30  sum  175
+  window 60-150  width   100  sum  179
+  window 60-150  width    30  sum  183

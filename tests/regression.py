@@ -76,7 +76,18 @@ def main():
         failures += 1
         print("FAIL sa reproducibility", {k: (r1[k], r2[k]) for k in keys})
 
-    print(f"{len(tests) + 1} checks, {failures} failures")
+    # The LNS with an iteration budget must be reproducible and start from the beam search (width 1k) solution.
+    inst = f"{MAIN}/instance_15_5_100_1.mix"
+    lns = ["lns", inst, "--max-iterations", "100", "--seed", "3"]
+    r1, r2 = run(lns), run(lns)
+    keys = ["beam_cost", "cost", "valid", "accepted", "improvements", "failed"]
+    ref = [r for r in load("beam_fragtr/beam_fragtr_quadratic.txt", beta="1000") if r["instance"] == inst][0]
+    if (any(r1[k] != r2[k] for k in keys) or r1["valid"] != "1" or r1["beam_cost"] != ref["cost"]
+            or int(r1["cost"]) > int(r1["beam_cost"])):
+        failures += 1
+        print("FAIL lns reproducibility", {k: (r1[k], r2[k]) for k in keys}, "beam 1k:", ref["cost"])
+
+    print(f"{len(tests) + 2} checks, {failures} failures")
     sys.exit(1 if failures else 0)
 
 

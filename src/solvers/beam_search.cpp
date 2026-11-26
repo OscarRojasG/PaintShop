@@ -16,8 +16,7 @@
 
 namespace paintshop {
 
-Result BeamSearchSolver::solve(const Instance& I) {
-    Timer timer;
+State BeamSearchSolver::search(const Instance& I) {
     const std::string& h = p_.guide;
     Simulator S(I);
     S.run_cap = p_.run_cap;
@@ -95,6 +94,15 @@ Result BeamSearchSolver::solve(const Instance& I) {
         beam.clear();
         for (int x = 0; x < k; x++) beam.push_back(std::move(cand[x].second));
     }
+    best.cost = bestc;
+    return best;
+}
+
+Result BeamSearchSolver::solve(const Instance& I) {
+    Timer timer;
+    const std::string& h = p_.guide;
+    State best = search(I);
+    int bestc = best.cost;
 
     if (!p_.assignment_out.empty()) {
         FILE* fo = std::fopen(p_.assignment_out.c_str(), "w");
@@ -106,7 +114,7 @@ Result BeamSearchSolver::solve(const Instance& I) {
     Result r;
     r.add("beta", p_.beta);
     r.add("guide", h);
-    r.add("run_cap", S.run_cap);
+    r.add("run_cap", p_.run_cap);
     r.add("cost", bestc);
     r.add("valid", verify_output(I, best, bestc));
     r.add_fixed("time", timer.elapsed(), 2);
