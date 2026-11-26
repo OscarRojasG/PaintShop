@@ -110,6 +110,9 @@ Result LnsSolver::solve(const Instance& I) {
     auto repair = [&](int i, int j, std::vector<Move>& best_path) {
         const State& t = snaps[j];
         const bool to_end = j == (int)dec.size();
+        // Before the target, "cars" requires every car in the same position (and prunes with it); "colors" only
+        // requires the same colors in every lane position (enough for the rest of the solution to stay feasible).
+        const bool track = !to_end && p_.repair_target == "cars";
         State root = snaps[i];
         const size_t out0 = root.out.size();
         root.moves.clear();
@@ -120,7 +123,7 @@ Result LnsSolver::solve(const Instance& I) {
         const int need_total = (int)(t.out.size() - out0);
         // stay[k] = lane of car k at the target, or -1 if car k must leave before the target.
         std::vector<int> stay(total_cars, -1);
-        if (!to_end)
+        if (track)
             for (int l = 0; l < I.L; l++)
                 for (int k : ids_at[j][l]) stay[k] = l;
         // Behind a car that stays, no car can leave before the target; a car that stays must be in its lane.
@@ -163,12 +166,12 @@ Result LnsSolver::solve(const Instance& I) {
                     }
                 } else {
                     if (s.u > t.u || (int)s.out.size() > need_total) return;
-                    if (!consistent(n.ids)) return;
+                    if (track && !consistent(n.ids)) return;
                     for (int c = 1; c <= I.C; c++) left[c] = need[c];
                     for (int x : s.out)
                         if (--left[x] < 0) return;
                     if ((int)s.out.size() == need_total) {
-                        if (s.u == t.u && s.cur == t.cur && n.ids == ids_at[j]) {
+                        if (s.u == t.u && s.cur == t.cur && (track ? n.ids == ids_at[j] : s.lane == t.lane)) {
                             best_cost = s.cost;
                             best_path = std::move(n.path);
                         }
@@ -178,7 +181,7 @@ Result LnsSolver::solve(const Instance& I) {
                 // Duplicate detection: same state and, before the target, the same cars that must stay. Among
                 // duplicates, the cheapest one is kept (the rest of the score depends only on the key).
                 std::string key = s.key(false);
-                if (!to_end)
+                if (track)
                     for (auto& d : n.ids) {
                         for (int k : d) key += std::to_string(stay[k]) + ",";
                         key += '/';
@@ -202,7 +205,7 @@ Result LnsSolver::solve(const Instance& I) {
                         if ((int)s.lane[l].size() < I.W[l]) {
                             // Identical lanes are interchangeable only when car identities do not matter.
                             if (to_end && !tried.insert({I.W[l], s.lane[l]}).second) continue;
-                            if (!to_end && stay[s.u] >= 0 && stay[s.u] != l) continue;
+                            if (track && stay[s.u] >= 0 && stay[s.u] != l) continue;
                             Node c{s, nd.ids, nd.path};
                             Move d{'S', l};
                             apply(S, c.s, d);
@@ -216,7 +219,7 @@ Result LnsSolver::solve(const Instance& I) {
                     for (int l = 0; l < I.L; l++)
                         if (!s.lane[l].empty()) {
                             if (to_end && !triedR.insert(s.lane[l]).second) continue;
-                            if (!to_end && stay[nd.ids[l].front()] >= 0) continue;
+                            if (track && stay[nd.ids[l].front()] >= 0) continue;
                             Node c{s, nd.ids, nd.path};
                             Move d{'R', l};
                             apply(S, c.s, d);
@@ -259,7 +262,7 @@ Result LnsSolver::solve(const Instance& I) {
         }
         const int old_window = snaps[j].cost;  // cost at j of the current solution (absolute)
         const bool to_end = j == D;
-        if (r > old_window) continue;
+        if (r > old_window || (r == old_window && p_.accept == "improving")) continue;
         bool same = r == old_window && (int)path.size() == len;
         for (int k = 0; same && k < len; k++) same = path[k].op == dec[i + k].op && path[k].lane == dec[i + k].lane;
         if (same) continue;
@@ -291,6 +294,8 @@ Result LnsSolver::solve(const Instance& I) {
     r.add("repair_width", p_.repair_width);
     r.add("window", std::to_string(p_.window_min) + "-" + std::to_string(p_.window_max));
     r.add("repair_guide", p_.repair_guide);
+    r.add("repair_target", p_.repair_target);
+    r.add("accept", p_.accept);
     std::snprintf(buf, sizeof buf, "%g", p_.time_limit);
     r.add("time_limit", std::string(buf));
     r.add("seed", p_.seed);
