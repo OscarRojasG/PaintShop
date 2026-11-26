@@ -1,0 +1,10 @@
+instances/stappert2026/quadratic_buffer/instance_10_2_100_1.mix exact cost=60 states=84494 time=0.09
+instances/stappert2026/quadratic_buffer/instance_10_2_100_0.mix exact cost=58 states=89485 time=0.10
+instances/stappert2026/quadratic_buffer/instance_10_2_100_3.mix exact cost=58 states=86992 time=0.11
+instances/stappert2026/quadratic_buffer/instance_10_2_100_2.mix exact cost=54 states=88340 time=0.12
+instances/stappert2026/quadratic_buffer/instance_10_2_100_4.mix exact cost=60 states=86682 time=0.10
+instances/stappert2026/quadratic_buffer/instance_10_2_100_6.mix exact cost=57 states=76974 time=0.08
+instances/stappert2026/quadratic_buffer/instance_10_2_100_5.mix exact cost=59 states=96020 time=0.11
+instances/stappert2026/quadratic_buffer/instance_10_2_100_7.mix exact cost=60 states=87217 time=0.10
+instances/stappert2026/quadratic_buffer/instance_10_2_100_8.mix exact cost=57 states=91457 time=0.10
+instances/stappert2026/quadratic_buffer/instance_10_2_100_9.mix exact cost=53 states=88441 time=0.10
