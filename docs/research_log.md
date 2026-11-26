@@ -216,9 +216,8 @@ are worse: the gain comes from large windows explored narrowly.
 | **LNS 60 s** | **548.1** |
 
 - Over the 170 instances, LNS vs beam 10k: 94 wins / 60 ties / 16 losses (Wilcoxon p = 1e-13); vs SA 60 s: 107 / 51 /
-  12 (p = 2e-16). Per group (n = 10, Holm over 17 groups) no difference is significant, but the LNS mean is the lowest (tied
-  with SA on 15_6x6) in
-  every group with 10 or 15 colors and ≥ 3×3.
+  12 (p = 2e-16). Per group (n = 10, Holm over 17 groups) no difference is significant, but the LNS mean is the
+  lowest (tied with SA on 15_6x6) in every group with 10 or 15 colors and ≥ 3×3.
 - Gap to the optima: 10_3x3 2.9 % (beam 10k: 4.7 %), 15_3x3 1.8 % (5.5 %), 5_3x3 1.2 % (0 %).
 - Weak spot: 5 colors, 3×3 and 4×4 (24.5 and 15.7 vs 24.2 and 15.4 for beam 10k). With few colors the beam search
   with width 10k is already near-optimal and the LNS starts from width 1k.
