@@ -25,7 +25,7 @@ def main():
     opt = {(r["colors"], int(r["size"]), r["index"]): o
            for inst, o in optima().items() for r in [instance_fields(inst)] if r["dataset"] == "quadratic_buffer"}
     beam = {(r["colors"], int(r["size"]), r["index"]): int(r["cost"])
-            for r in load("beam_fragtr/beam_fragtr_quadratic.txt", beta=10000)}
+            for r in load("beam_fragtr/beam_fragtr_quadratic.csv", beta=10000)}
 
     below, checked, beat, n = 0, 0, Counter(), 0
     out = Report("literature_comparison.txt")

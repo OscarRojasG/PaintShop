@@ -1,52 +1,47 @@
-"""Shared helpers for the analysis scripts: parsing result lines and grouping instances.
+"""Shared helpers for the analysis scripts: reading result files and grouping instances.
 
-Result lines (one per run) look like
-    instances/stappert2026/quadratic_buffer/instance_10_3_100_4.mix beam beta=1000 guide=fragtr ... cost=41 valid=1
+Result files are CSV files with one row per run: instance, solver, then the columns of the solver
+(see `build/paintshop header <solver>`). Empty cells mean "no value" (e.g. no cost when a search hit its limit).
 """
+import csv
 import os
 import re
+import sys
 from collections import defaultdict
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EXPERIMENTS = os.path.join(ROOT, "experiments")
-TABLES = os.path.join(EXPERIMENTS, "tables")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import settings  # noqa: E402  (paths: settings.env / settings.local.env)
+
+EXPERIMENTS = str(settings.EXPERIMENTS_DIR)
+TABLES = str(settings.TABLES_DIR)
 
 # The 17 groups of the main set (colors, lanes = lane capacity), in the order of the paper.
 MAIN_GROUPS = [(5, 2), (5, 3), (5, 4)] + [(10, b) for b in range(2, 9)] + [(15, b) for b in range(2, 9)]
 
-_NAME = re.compile(r"instance_(\d+)_([\dx]+)_100_(\d+)\.mix$")
-
-
-def parse_line(line):
-    tok = line.split()
-    rec = {"instance": tok[0], "solver": tok[1]}
-    for kv in tok[2:]:
-        k, v = kv.split("=", 1)
-        rec[k] = v
-    m = _NAME.search(rec["instance"])
-    rec["colors"], rec["size"], rec["index"] = int(m[1]), m[2], int(m[3])
-    rec["dataset"] = rec["instance"].split("/")[2]
-    if rec["dataset"] == "imbalanced_color_distributions":
-        rec["dataset"] += "/" + rec["instance"].split("/")[3]
-    return rec
+_NAME = re.compile(r"instance_(\d+)_([\dx]+)_(\d+)_(\d+)\.mix$")
 
 
 def instance_fields(path):
-    """Dataset, colors, size and index of an instance path."""
-    return parse_line(path + " -")
+    """Dataset, colors, size (lanes, or lanes x capacity), length and index of an instance path."""
+    m = _NAME.search(path)
+    parts = path.split("/")
+    dataset = parts[2]
+    if dataset == "imbalanced_color_distributions":
+        dataset += "/" + parts[3]
+    return {"instance": path, "dataset": dataset, "colors": int(m[1]), "size": m[2], "length": int(m[3]),
+            "index": int(m[4])}
 
 
 def load(*relpaths, **filters):
-    """Records of the given files (relative to experiments/) whose fields equal the given filters."""
+    """Rows of the given CSV files (relative to experiments/) whose columns equal the given filters, with the fields
+    of the instance (dataset, colors, size, length, index) added."""
     out = []
     for rel in relpaths:
-        with open(os.path.join(EXPERIMENTS, rel)) as f:
-            for line in f:
-                if not line.strip():
-                    continue
-                rec = parse_line(line)
-                if all(str(rec.get(k)) == str(v) for k, v in filters.items()):
-                    out.append(rec)
+        with open(os.path.join(EXPERIMENTS, rel), newline="") as f:
+            for row in csv.DictReader(f):
+                row.update(instance_fields(row["instance"]))
+                if all(str(row.get(k)) == str(v) for k, v in filters.items()):
+                    out.append(row)
     return out
 
 

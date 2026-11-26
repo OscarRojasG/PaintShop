@@ -27,6 +27,9 @@ class AStarSolver : public Solver {
 public:
     explicit AStarSolver(AStarParams p) : p_(std::move(p)) {}
     std::string name() const override { return "astar"; }
+    std::vector<std::string> columns() const override {
+        return {"decoder", "ub", "cost", "optimal", "ub_proven", "lower_bound", "states", "time"};
+    }
     Result solve(const Instance& I) override;
 
 private:

@@ -13,7 +13,7 @@ DATASETS = ("initially_filled_buffer", "quadratic_buffer")
 
 def max_run_table():
     D = defaultdict(list)
-    for r in load("flow/beam_lbtr_b1000.txt"):
+    for r in load("flow/beam_lbtr_b1000.csv"):
         assert r["valid"] == "1"
         D[(r["dataset"], int(r["size"]))].append(int(r["max_run"]))
     out = Report("flow_max_run.txt")
@@ -30,7 +30,7 @@ def max_run_table():
 
 def run_cap_table():
     D, X, fail = defaultdict(dict), defaultdict(dict), Counter()
-    for r in load("flow/beam_lbtr_b1000_run_cap.txt"):
+    for r in load("flow/beam_lbtr_b1000_run_cap.csv"):
         K = int(r["run_cap"])
         if r["valid"] != "1":
             fail[(r["dataset"], K)] += 1

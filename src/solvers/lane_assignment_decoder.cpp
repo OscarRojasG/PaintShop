@@ -3,11 +3,14 @@
 #include <algorithm>
 #include <climits>
 #include <cstdlib>
+#include <stdexcept>
 
 namespace paintshop {
 
 void LaneAssignmentDecoder::build(const std::vector<int>& a) {
     const int L = I_.L, N = I_.N, C = I_.C;
+    if ((int)I_.init.size() > kMaxLanes || N + I_.total_capacity() > 65535)
+        throw std::runtime_error("decoder: instance too large (more than 16 lanes or 65535 cars)");
     Q_.assign(L, {});
     stored_.assign(L, std::vector<int>(N + 1));
     for (int i = 0; i < L; i++) Q_[i] = std::vector<int>(I_.init[i].begin(), I_.init[i].end());
@@ -135,7 +138,14 @@ int LaneAssignmentDecoder::run(int B, std::vector<std::pair<char, int>>* ops) {
         for (auto& t : nxt)
             if (ded.empty() || ded.back().u != t.u || ded.back().cur != t.cur || ded.back().r != t.r) ded.push_back(t);
         if ((int)ded.size() > B) {
-            std::nth_element(ded.begin(), ded.begin() + B, ded.end(), [](const St& x, const St& y) { return x.f < y.f; });
+            // Strict total order (f, then the state, which is unique after duplicate detection), so that the kept
+            // set does not depend on the standard library.
+            std::nth_element(ded.begin(), ded.begin() + B, ded.end(), [](const St& x, const St& y) {
+                if (x.f != y.f) return x.f < y.f;
+                if (x.u != y.u) return x.u < y.u;
+                if (x.cur != y.cur) return x.cur < y.cur;
+                return x.r < y.r;
+            });
             ded.resize(B);
         }
         if (ded.empty()) return INT_MAX / 2;

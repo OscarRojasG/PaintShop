@@ -13,11 +13,11 @@ from common import MAIN_GROUPS, Report, label, load
 
 def beam(beta):
     return {(r["colors"], int(r["size"]), r["index"]): r
-            for r in load("beam_fragtr/beam_fragtr_quadratic.txt", beta=beta)}
+            for r in load("beam_fragtr/beam_fragtr_quadratic.csv", beta=beta)}
 
 
 def sa_60s():
-    sa = {(r["colors"], int(r["size"]), r["index"]): int(r["cost"]) for r in load("sa/sa_60s.txt")}
+    sa = {(r["colors"], int(r["size"]), r["index"]): int(r["cost"]) for r in load("sa/sa_60s.csv")}
     b1 = {k: int(r["cost"]) for k, r in beam(1000).items()}
     b10 = {k: int(r["cost"]) for k, r in beam(10000).items()}
     out = Report("sa_60s.txt")
@@ -67,7 +67,7 @@ def holm(pvalues):
 
 def sa_time_matched():
     SA = defaultdict(list)
-    for r in load("sa/sa_time_matched.txt"):
+    for r in load("sa/sa_time_matched.csv"):
         SA[(r["colors"], int(r["size"]), r["index"])].append(int(r["cost"]))
     B = {k: int(r["cost"]) for k, r in beam(10000).items()}
     res = []

@@ -12,9 +12,9 @@ def costs(rel, **flt):
 
 
 def main():
-    cols = {"beam1k": costs("beam_fragtr/beam_fragtr_quadratic.txt", beta=1000),
-            "beam10k": costs("beam_fragtr/beam_fragtr_quadratic.txt", beta=10000),
-            "SA60": costs("sa/sa_60s.txt"), "hybrid60": costs("hybrid/hybrid_60s.txt")}
+    cols = {"beam1k": costs("beam_fragtr/beam_fragtr_quadratic.csv", beta=1000),
+            "beam10k": costs("beam_fragtr/beam_fragtr_quadratic.csv", beta=10000),
+            "SA60": costs("sa/sa_60s.csv"), "hybrid60": costs("hybrid/hybrid_60s.csv")}
     out = Report("hybrid.txt")
     out("group     beam1k beam10k  SA60  hybrid60")
     tot = Counter()

@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "core/bounds.hpp"
+#include "core/solution.hpp"
 #include "core/state.hpp"
 #include "core/verify.hpp"
 #include "utils/timer.hpp"
@@ -34,7 +35,9 @@ Result EppingSolver::solve(const Instance& I) {
     const int w = p_.window;
     const long long M = p_.max_states;
     const bool by_bound = p_.select == "bound";
-    Simulator S(I);
+    Simulator S(I);   // executes the chosen operations (records the solution)
+    Simulator Wn(I);  // search inside a window (no recording)
+    Wn.record = false;
     SuffixColors suffix = suffix_colors(I);
 
     auto key = [&](const State& s) {
@@ -74,8 +77,8 @@ Result EppingSolver::solve(const Instance& I) {
         std::unordered_map<std::string, int> best;
         std::deque<int> dq;
         State r = cur_state;
+        r.moves.clear();
         r.out.clear();
-        r.ops.clear();
         nodes.push_back(to_node(r, -1, 0, -1));
         best[key(r)] = 0;
         dq.push_back(0);
@@ -109,11 +112,8 @@ Result EppingSolver::solve(const Instance& I) {
                 for (int i = 0; i < I.L; i++)
                     if ((int)s.lane[i].size() < I.W[i] && tried.insert(s.lane[i]).second) {
                         State t = s;
-                        t.out.clear();
-                        S.store(t, i);
-                        S.greedy_retrieve(t);
-                        t.out.clear();
-                        t.ops.clear();
+                        Wn.store(t, i);
+                        Wn.greedy_retrieve(t);
                         push(t, 'S', i, s.cost);
                     }
             }
@@ -121,10 +121,8 @@ Result EppingSolver::solve(const Instance& I) {
             for (int i = 0; i < I.L; i++)
                 if (!s.lane[i].empty() && triedR.insert(s.lane[i]).second) {
                     State t = s;
-                    S.retrieve(t, i);
-                    S.greedy_retrieve(t);
-                    t.out.clear();
-                    t.ops.clear();
+                    Wn.retrieve(t, i);
+                    Wn.greedy_retrieve(t);
                     push(t, 'R', i, s.cost);
                 }
         }
@@ -133,7 +131,9 @@ Result EppingSolver::solve(const Instance& I) {
 
         // Choose the end state of the window among the current best states.
         int pick = -1;
-        std::tuple<double, int, int> bk{1e18, 0, 0};
+        // Order: the criterion of `select`, then the state key, so that the choice does not depend on the iteration
+        // order of the hash table.
+        std::tuple<double, int, int, std::string> bk{1e18, 0, 0, ""};
         int max_progress = -1;
         bool any_terminal = false;
         for (auto& [k, id] : best)
@@ -147,8 +147,8 @@ Result EppingSolver::solve(const Instance& I) {
             if (!term) continue;
             int tr = lane_transitions(s);
             int lb = fragmentation_bound(I, suffix, s);
-            std::tuple<double, int, int> v =
-                by_bound ? std::make_tuple((double)s.cost + lb, tr, 0) : std::make_tuple((double)s.cost, lb, tr);
+            std::tuple<double, int, int, std::string> v = by_bound ? std::make_tuple((double)s.cost + lb, tr, 0, k)
+                                                                   : std::make_tuple((double)s.cost, lb, tr, k);
             if (pick < 0 || v < bk) {
                 bk = v;
                 pick = id;
@@ -170,12 +170,15 @@ Result EppingSolver::solve(const Instance& I) {
         }
     }
 
+    if (!p_.solution_out.empty()) write_solution(p_.solution_out, cur_state.moves);
+
     Result res;
     res.add("select", p_.select);
     res.add("window", w);
     res.add("max_states", M);
     res.add("cost", cur_state.cost);
-    res.add("valid", S.done(cur_state) && verify_output(I, cur_state, cur_state.cost));
+    res.add("valid", S.done(cur_state) && verify_output(I, cur_state, cur_state.cost) &&
+                         evaluate_solution(I, cur_state.moves) == cur_state.cost);
     res.add_fixed("time", timer.elapsed(), 2);
     res.add("windows", windows);
     res.add("truncated", truncated);

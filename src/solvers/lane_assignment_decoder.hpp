@@ -27,7 +27,7 @@ public:
 private:
     struct St {
         int u, cur, g;
-        std::array<uint8_t, kMaxLanes> r;
+        std::array<uint16_t, kMaxLanes> r;  // cars retrieved from each lane
         double f;
         int par;
         int8_t op;

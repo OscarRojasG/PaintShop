@@ -18,13 +18,17 @@ namespace paintshop {
 struct EppingParams {
     int window = 6;
     long long max_states = 50000;
-    std::string select = "cost";  // "cost" or "bound"
+    std::string select = "cost";    // "cost" or "bound"
+    std::string solution_out = "";  // if set, writes the solution (see core/solution.hpp)
 };
 
 class EppingSolver : public Solver {
 public:
     explicit EppingSolver(EppingParams p) : p_(std::move(p)) {}
     std::string name() const override { return "epping"; }
+    std::vector<std::string> columns() const override {
+        return {"select", "window", "max_states", "cost", "valid", "time", "windows", "truncated", "expanded"};
+    }
     Result solve(const Instance& I) override;
 
 private:

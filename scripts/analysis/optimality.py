@@ -1,5 +1,4 @@
-"""Gap of the beam search to the exact optimum: 2x2 (exact 0-1 search) and 3x3 (A*) of the main set, and the 3x3
-instances of the other sets solved so far.
+"""Gap of the beam search to the exact optimum: 2x2 (exact 0-1 search) of the main set and 3x3 (A*) of every set.
 
 Output: experiments/tables/optimality.txt
 """
@@ -9,21 +8,20 @@ from common import Report, instance_fields, load
 
 
 def optima():
-    """{instance path: optimal cost} from every exact run."""
+    """{instance path: optimal cost} from every exact run (0-1 search on 2x2, A* on 3x3)."""
     opt = {}
-    for rel in ("exact/exact_2x2.txt", "exact/exact_3x3_attempt.txt", "exact/astar_3x3_quadratic.txt",
-                "exact/astar_3x3_other_sets.txt"):
-        for r in load(rel):
-            if r.get("optimal", "1") == "1" and "cost" in r:
-                opt[r["instance"]] = int(r["cost"])
+    for r in load("exact/exact_2x2.csv"):
+        opt[r["instance"]] = int(r["cost"])
+    for r in load("exact/astar_3x3.csv", decoder="full", optimal=1):
+        opt[r["instance"]] = int(r["cost"])
     return opt
 
 
 def main():
     opt = optima()
     beams = defaultdict(dict)  # (guide, beta) -> {instance: cost}
-    for rel in ("beam_lbtr/beam_lbtr_quadratic.txt", "beam_fragtr/beam_fragtr_quadratic.txt",
-                "beam_fragtr/beam_fragtr_other_sets.txt"):
+    for rel in ("beam_lbtr/beam_lbtr_quadratic.csv", "beam_fragtr/beam_fragtr_quadratic.csv",
+                "beam_fragtr/beam_fragtr_other_sets.csv"):
         for r in load(rel):
             beams[(r["guide"], int(r["beta"]))][r["instance"]] = int(r["cost"])
 

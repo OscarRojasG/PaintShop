@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Calibration of the beam search on the validation set: bound of the guide (none, distinct remaining colors, or
+# fragmentation), weight w of the transitions inside the lanes (--tr-weight) and tie-break rule.
+#
+# Usage: scripts/experiments/beam_tuning.sh prelim|tune
+#   prelim: preliminary scan that sets the range of w for the grid of the calibration: the three bounds with
+#           w in {0, 1e-4, 1e-3, 1e-2, 1e-1, 1}, width 1k, tie-break random:1, on the 170 validation instances of the
+#           main set. Every w from 1e-4 to 0.1 gave the same result: costs and bounds are integers and there are at
+#           most 100 transitions, so a w below 0.01 only breaks ties between equal cost + bound (lexicographic order).
+#   tune:   grid bound (none, lb, frag) x w (0; 0.001, lexicographic; 0.1, 0.3, 1, weighted) x tie-break rule (six
+#           deterministic rules and random:1-5; the random rule counts as one, with the mean over its seeds), with
+#           width 1k on the 790 validation instances (four sets) and width 10k on the 170 of the main set.
+#           Selection (scripts/analysis/selection.py): the configuration with the lowest total cost over both widths
+#           becomes the proposed method; the best configuration of each bound is used by the ablation of the guide.
+# Costs only (no times are reported), so the runs are parallel.
+source "$(dirname "$0")/common.sh"
+VALIDATION=instances/validation
+
+case "${1:-}" in
+prelim)
+    for f in $(instances "$VALIDATION/quadratic_buffer"); do
+        for g in none lb frag; do
+            for w in 0 0.0001 0.001 0.01 0.1 1; do
+                echo "beam $f --beta 1000 --guide $g --tr-weight $w --tie-break random:1"
+            done
+        done
+    done | run beam_tuning/validation_prelim.csv
+    ;;
+tune)
+    RULES=(progress key generation fill cost-low cost-high random:1 random:2 random:3 random:4 random:5)
+    grid() {  # grid <width> <instances...>
+        local b=$1
+        shift
+        for f in $(instances "$@"); do
+            for g in none lb frag; do
+                for w in 0 0.001 0.1 0.3 1; do
+                    for t in "${RULES[@]}"; do echo "beam $f --beta $b --guide $g --tr-weight $w --tie-break $t"; done
+                done
+            done
+        done
+    }
+    grid 1000 "$VALIDATION" | run beam_tuning/validation_b1000_all_sets.csv
+    grid 10000 "$VALIDATION/quadratic_buffer" | run beam_tuning/validation_b10000_quadratic.csv
+    ;;
+*) echo "usage: $0 prelim|tune" >&2; exit 2 ;;
+esac

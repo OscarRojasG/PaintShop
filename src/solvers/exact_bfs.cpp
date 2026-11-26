@@ -49,6 +49,7 @@ Result ExactBfsSolver::solve(const Instance& I) {
     dist[key(root)] = 0;
     long long pops = 0;
     Result r;
+    r.add("no_greedy", no_greedy_);
     while (!dq.empty()) {
         auto [d, s] = dq.front();
         dq.pop_front();
@@ -92,7 +93,6 @@ Result ExactBfsSolver::solve(const Instance& I) {
                 relax(t, cost);
             }
     }
-    r.add("cost", std::string("?"));
     r.add("states", pops);
     r.add_fixed("time", timer.elapsed(), 2);
     return r;

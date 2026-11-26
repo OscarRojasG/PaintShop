@@ -5,6 +5,8 @@ Usage (from the repository root, after building):  python tests/regression.py [-
 Takes about two minutes with 8 processes.
 """
 import argparse
+import csv
+import io
 import os
 import subprocess
 import sys
@@ -12,9 +14,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts", "analysis"))
-from common import MAIN_GROUPS, load, parse_line  # noqa: E402
+from common import MAIN_GROUPS, load  # noqa: E402
+import settings  # noqa: E402
 
 BIN = os.path.join(ROOT, "build", "paintshop")
+DATA = str(settings.DATA_DIR)  # instance paths are relative to DATA_DIR
 MAIN = "instances/stappert2026/quadratic_buffer"
 
 
@@ -25,28 +29,29 @@ def first_of_each_group():
 def cases():
     """(command arguments, reference file, filters identifying the reference line, fields to compare)."""
     out = []
-    for f in sorted(os.listdir(os.path.join(ROOT, MAIN))):
+    for f in sorted(os.listdir(os.path.join(DATA, MAIN))):
         if "_2_100_" in f:
-            out.append((["exact", f"{MAIN}/{f}"], "exact/exact_2x2.txt", {}, ["cost", "states"]))
+            out.append((["exact", f"{MAIN}/{f}"], "exact/exact_2x2.csv", {}, ["cost", "states"]))
     for inst in first_of_each_group():
-        out.append((["beam", inst, "--beta", "1000", "--guide", "fragtr"], "beam_fragtr/beam_fragtr_quadratic.txt",
+        out.append((["beam", inst, "--beta", "1000", "--guide", "fragtr"], "beam_fragtr/beam_fragtr_quadratic.csv",
                     {"beta": "1000"}, ["cost", "valid", "max_run"]))
-        out.append((["greedy-paper", inst], "greedy/greedy_paper_quadratic.txt", {},
+        out.append((["greedy-paper", inst], "greedy/greedy_paper_quadratic.csv", {},
                     ["greedy", "valid_greedy", "greedy_fill", "fl", "fu", "valid_fill"]))
         out.append((["epping", inst, "--select", "bound", "--window", "4", "--max-states", "50000"],
-                    "epping/epping_quadratic.txt", {"select": "bound", "window": "4"},
+                    "epping/epping_quadratic.csv", {"select": "bound", "window": "4"},
                     ["cost", "valid", "windows", "truncated", "expanded"]))
     for k in range(5):
         inst = f"{MAIN}/instance_10_2_100_{k}.mix"
-        ref = [r for r in load("decoder_completeness/astar_decoder_B_2x2.txt") if r["instance"] == inst][0]
-        out.append((["astar", inst, "--ub", str(int(ref["beam_cost"]) + 40), "--max-states-millions", "50",
-                     "--decoder", "B"], "decoder_completeness/astar_decoder_B_2x2.txt", {}, ["cost"]))
+        ref = [r for r in load("decoder_completeness/astar_decoder_B_2x2.csv") if r["instance"] == inst][0]
+        out.append((["astar", inst, "--ub", ref["ub"], "--max-states-millions", "50", "--decoder", "B"],
+                    "decoder_completeness/astar_decoder_B_2x2.csv", {}, ["cost", "states"]))
     return out
 
 
 def run(args):
-    res = subprocess.run([BIN] + args, cwd=ROOT, capture_output=True, text=True, check=True)
-    return parse_line(res.stdout.strip())
+    header = subprocess.run([BIN, "header", args[0]], cwd=DATA, capture_output=True, text=True, check=True).stdout
+    row = subprocess.run([BIN] + args, cwd=DATA, capture_output=True, text=True, check=True).stdout
+    return next(csv.DictReader(io.StringIO(header + row)))
 
 
 def main():

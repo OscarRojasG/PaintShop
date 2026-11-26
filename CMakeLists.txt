@@ -25,6 +25,7 @@ add_executable(paintshop
   src/core/state.cpp
   src/core/verify.cpp
   src/core/bounds.cpp
+  src/core/solution.cpp
   src/utils/options.cpp
   src/solvers/factory.cpp
   src/solvers/greedy.cpp

@@ -33,7 +33,8 @@ src/            C++ sources
   solvers/        one class per method (common interface in solver.hpp; factory.cpp builds them from the CLI)
   utils/          command-line options, timer, result line
   main.cpp        command-line entry point
-instances/      benchmark instances (stappert2026/: the four sets of Stappert et al.)
+instances/      benchmark instances (stappert2026/: the four sets of Stappert et al.) and a validation set with the
+                same structure (validation/), used only to choose the configuration of the methods
 experiments/    raw results of every experiment (one line per run) and the tables generated from them (tables/)
 scripts/
   experiments/    one script per experiment, writing to experiments/
@@ -78,21 +79,39 @@ build/paintshop sa instances/stappert2026/quadratic_buffer/instance_15_6_100_3.m
 build/paintshop astar instances/stappert2026/quadratic_buffer/instance_10_3_100_0.mix --ub 40
 ```
 
-Run `build/paintshop` without arguments to list every solver and its options. Each run prints one line with the
-instance, the solver and `key=value` fields, for example:
+Run `build/paintshop` without arguments to list every solver and its options. Each run prints one CSV row with the
+instance, the solver and the solver's columns; `build/paintshop header <solver>` prints the matching header:
 
 ```
-instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix beam beta=10000 guide=fragtr run_cap=0 cost=30 valid=1 time=31.06 max_run=16
+$ build/paintshop header beam
+instance,solver,beta,guide,run_cap,tie_break,cost,valid,time,max_run
+$ build/paintshop beam instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix --beta 300
+instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix,beam,300,fragtr,0,key,35,1,1.43,15
 ```
 
 `cost` is the number of color changes and `valid=1` means that the solution was replayed and its cost recomputed
-independently.
+independently. The beam search, the SA and Epping's DP can write the solution (every operation, including the
+forced greedy retrievals) with `--solution-out FILE`, and any solution file can be checked independently:
+
+```bash
+build/paintshop beam instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix --solution-out sol.csv
+build/paintshop verify instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix sol.csv   # valid=1 cost=...
+```
+
+New instances (e.g. longer sequences for scalability experiments) can be generated with the procedure of Stappert
+et al.:
+
+```bash
+python scripts/utils/generate_instances.py --colors 10 --lanes 4 --capacity 4 --length 1000 --count 10 \
+    --seed 1 --out instances/scalability/quadratic_buffer
+```
 
 ## Reproducing the results
 
 ### Tables
 
-The raw results of all the experiments are included in `experiments/`, so the tables can be regenerated directly:
+The raw results of all the experiments are included in `experiments/` (one CSV file per experiment and instance set),
+so the tables can be regenerated directly:
 
 ```bash
 cd scripts/analysis
@@ -107,6 +126,8 @@ python main_results.py
 | `literature_comparison.py` | Per-instance comparison with the RL, greedy and Gurobi results published by the authors |
 | `optimality.py` | Gap of the beam search to the exact optima (2×2 and 3×3) |
 | `ablation.py` | Beam search guides (none / lbtr / fragtr) and Epping's DP |
+| `selection.py` | Configuration of every method selected on the validation set |
+| `tie_break.py validation\|benchmark` | Tie-break rules of the beam search (fragtr and lbtr), against a random tie-break (5 seeds); selection of the rule on the validation set |
 | `sa_comparison.py` | Simulated annealing against the beam search: 60 s, and with the time of the beam search on each instance (5 seeds, Wilcoxon with Holm correction) |
 | `decoder_completeness.py` | Best cost reachable with restricted lane-assignment decoders |
 | `flow.py` | Longest exclusive store/retrieve run and the cost of capping it |
@@ -114,33 +135,52 @@ python main_results.py
 
 ### Experiments
 
-Each script in `scripts/experiments/` runs one experiment in parallel and writes its raw results to `experiments/`.
+Each script in `scripts/experiments/` runs one experiment and writes its raw results to the experiments directory.
 Existing result files are never overwritten unless `OVERWRITE=1` is set; to rerun an experiment without touching
 the reported results, set another output directory:
 
 ```bash
-OUT_DIR=/tmp/rerun JOBS=8 scripts/experiments/beam.sh
+EXPERIMENTS_DIR=/tmp/rerun JOBS=8 scripts/experiments/beam.sh
+```
+
+All paths of inputs and outputs (instances, experiments, logs) are set in `settings.env`, relative to `DATA_DIR`
+(by default, the repository). To keep the data elsewhere on a machine (e.g. a large disk), write the new values in
+`settings.local.env`, which is not tracked by git:
+
+```bash
+echo "DATA_DIR=/path/to/data/PaintShop" > settings.local.env   # then copy instances/ there
 ```
 
 | Script | Experiments |
 |---|---|
 | `greedy.sh` | Greedy heuristics of the paper on every set; pilot fill-rate greedy |
 | `beam.sh` | Beam search with the lbtr and fragtr guides on every set; ablation without guide |
+| `tie_break.sh validation\|benchmark` | Tie-break rules of the beam search: selection on the validation set, sensitivity on the benchmark |
 | `epping.sh` | Epping's rolling-horizon DP (6 configurations) |
 | `exact.sh` | Exact optima of the 2×2 instances; with `--all` or a list of instances, A* on 3×3 (needs more than 100 GB of memory for 15 colors) |
 | `decoder_completeness.sh` | Restricted decoders A, B and C on 2×2 |
 | `sa.sh` | Simulated annealing: tuning, 60 s, and time-matched with 5 seeds |
 | `hybrid.sh` | Beam search followed by simulated annealing |
 | `flow.sh` | Longest exclusive run and run caps |
+| `run_all.sh select\|report` | All of the above except A* on 3×3: calibration on the validation set, then the benchmark |
+
+Jobs that fail (error, time or memory limit) are listed in `<output>.csv.failed`.
+
+Times are CPU time of the process (`clock_gettime(CLOCK_PROCESS_CPUTIME_ID)`, see `src/utils/timer.hpp`); the solvers
+are single-threaded. Experiments whose times are reported, or whose results depend on time (the simulated annealing
+stops on CPU time), run with a timing protocol: one process at a time, pinned to one core, on an exclusive machine
+(`TIMING=1`, see `scripts/experiments/run_jobs.sh`; `SHARD=k/n` splits such an experiment across machines and
+`merge_shards.sh` joins the parts). The reported experiments were run on the nodes of a computing cluster
+(2 × Intel Xeon Gold 6148, GCC 9.4).
 
 The beam search, Epping's DP, the greedy heuristics and the exact methods are deterministic: rerunning them gives the
-same costs. The simulated annealing stops on wall-clock time, so its results depend on the machine and on the load;
+same costs. The simulated annealing depends on time, so its results vary slightly between machines;
 `--max-iterations` replaces the clock with an iteration count for reproducible runs.
 
-With GCC on Linux, the deterministic solvers reproduce the stored results exactly (`ctest --test-dir build` runs a
-quick check). Another compiler or standard library may resolve ties differently (`std::nth_element` in the beam
-search, hash-table order in Epping's DP) and change some costs slightly. The experiment scripts need GNU tools
-(`timeout`, `nproc`, `realpath`); on macOS install coreutils, on Windows use WSL.
+Ties are broken by a strict total order (score, then the state itself), so the deterministic solvers do not depend
+on the standard library or on the order in which states are generated; `ctest --test-dir build` checks that the
+build reproduces a sample of the stored results. The experiment scripts need GNU tools (`timeout`, `nproc`,
+`realpath`); on macOS install coreutils, on Windows use WSL.
 
 See [experiments/README.md](experiments/README.md) for the provenance of each result file.
 

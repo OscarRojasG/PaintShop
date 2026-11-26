@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Shared definitions for the experiment scripts (sourced, not executed).
 #
-# Every experiment writes its raw result lines to $OUT_DIR/<experiment>/<file>.txt. OUT_DIR defaults to
-# experiments/, which already holds the reported results: run_jobs.sh refuses to overwrite them unless OVERWRITE=1.
-# To reproduce an experiment without touching them, use e.g. OUT_DIR=/tmp/rerun.
+# Paths come from settings.env / settings.local.env (scripts/settings.sh). Every experiment writes its raw results to
+# $EXPERIMENTS_DIR/<experiment>/<file>.csv; run_jobs.sh refuses to overwrite existing results unless OVERWRITE=1. To
+# reproduce an experiment without touching them, set another directory, e.g. EXPERIMENTS_DIR=/tmp/rerun.
+# Instance paths are relative to DATA_DIR (the working directory of the experiments).
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-cd "$ROOT"
-OUT_DIR="${OUT_DIR:-experiments}"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/settings.sh"
+cd "$DATA_DIR"
 SETS=instances/stappert2026
 MAIN="$SETS/quadratic_buffer"
 OTHER_SETS=("$SETS/initially_filled_buffer" "$SETS/rectangular_buffer" "$SETS/imbalanced_color_distributions")
@@ -16,16 +16,26 @@ OTHER_SETS=("$SETS/initially_filled_buffer" "$SETS/rectangular_buffer" "$SETS/im
 # Instances of a folder (recursive), sorted.
 instances() { find "$@" -name "*.mix" | sort; }
 
-# run <output file relative to OUT_DIR>: reads job lines from stdin and runs them.
+# run <output file relative to EXPERIMENTS_DIR>: reads job lines from stdin and runs them.
 run() {
     local jobs
     jobs="$(mktemp)"
     cat > "$jobs"
-    "$ROOT/scripts/experiments/run_jobs.sh" "$jobs" "$OUT_DIR/$1"
+    "$ROOT/scripts/experiments/run_jobs.sh" "$jobs" "$EXPERIMENTS_DIR/$1"
     rm -f "$jobs"
 }
 
-# Cost of the result line of an instance in a result file (first match), e.g. to use as an upper bound.
-cost_of() {  # cost_of <file> <instance> <filter regex>
-    grep -h "^$2 .*$3" "$1" | head -1 | sed -E 's/.* cost=([0-9]+).*/\1/'
+# csv_select <file.csv> <columns> [column=value ...]: prints the given columns (comma-separated names) of the rows that
+# satisfy every condition, separated by spaces. Example: csv_select results.csv instance,time beta=10000
+csv_select() {
+    local file=$1 cols=$2
+    shift 2
+    awk -F, -v cols="$cols" -v conds="$*" '
+        NR == 1 { for (i = 1; i <= NF; i++) idx[$i] = i; nc = split(cols, cl, ","); nf = split(conds, cd, " "); next }
+        {
+            for (j = 1; j <= nf; j++) { split(cd[j], kv, "="); if ($idx[kv[1]] != kv[2]) next }
+            line = $idx[cl[1]]
+            for (j = 2; j <= nc; j++) line = line " " $idx[cl[j]]
+            print line
+        }' "$file"
 }
