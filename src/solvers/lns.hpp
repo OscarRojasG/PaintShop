@@ -30,6 +30,10 @@ struct LnsParams {
     int window_min = 20;      // window length in decisions
     int window_max = 60;
     std::string repair_guide = "target";  // target | frag
+    // Ablations: "colors" drops the tracking of car identities in the repair (it only requires the same colors in
+    // every lane position at the target); "improving" accepts only repairs that lower the cost (no plateau moves).
+    std::string repair_target = "cars";   // cars | colors
+    std::string accept = "equal";         // equal (not worse) | improving
     double time_limit = 60;   // CPU seconds, including the initial beam search
     // If > 0, stop after this many iterations instead of the clock (reproducible runs, used by the regression test).
     long long max_iterations = 0;
@@ -42,9 +46,9 @@ public:
     explicit LnsSolver(LnsParams p) : p_(std::move(p)) {}
     std::string name() const override { return "lns"; }
     std::vector<std::string> columns() const override {
-        return {"beta", "guide", "tr_weight", "tie_break", "repair_width", "window", "repair_guide", "time_limit",
-                "seed", "beam_cost", "cost", "valid", "iterations", "accepted", "improvements", "failed", "time_beam",
-                "time"};
+        return {"beta", "guide", "tr_weight", "tie_break", "repair_width", "window", "repair_guide", "repair_target",
+                "accept", "time_limit", "seed", "beam_cost", "cost", "valid", "iterations", "accepted", "improvements",
+                "failed", "time_beam", "time"};
     }
     Result solve(const Instance& I) override;
 
