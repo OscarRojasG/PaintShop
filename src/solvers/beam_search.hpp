@@ -1,7 +1,9 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
+#include "core/state.hpp"
 #include "solvers/solver.hpp"
 
 namespace paintshop {
@@ -41,6 +43,9 @@ public:
                 "max_run"};
     }
     Result solve(const Instance& I) override;
+    // Runs the search: returns the cost of the best solution and writes its decisions (stores and non-forced
+    // retrievals, in order; the forced greedy retrievals are applied after each one). Used by the LNS.
+    int search(const Instance& I, std::vector<Move>& decisions);
 
 private:
     BeamSearchParams p_;

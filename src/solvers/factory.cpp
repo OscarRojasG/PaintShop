@@ -8,6 +8,7 @@
 #include "solvers/epping.hpp"
 #include "solvers/exact_bfs.hpp"
 #include "solvers/greedy.hpp"
+#include "solvers/lns.hpp"
 #include "solvers/simulated_annealing.hpp"
 
 namespace paintshop {
@@ -27,6 +28,11 @@ std::string solvers_usage() {
            "                   --run-cap K (0 = unlimited)  --cap-penalty P (0.5)\n"
            "                   --tie-break progress|key|generation|fill|cost-low|cost-high|random:<seed>\n"
            "                   --assignment-out FILE  --solution-out FILE  --stats-out FILE\n"
+           "  lns            Large neighborhood search: beam search start, windows repaired by a narrow beam search\n"
+           "                   start: --beta --guide --tr-weight --tie-break (as beam)\n"
+           "                   --repair-width B (100)  --window-min K (20)  --window-max K (60)\n"
+           "                   --repair-guide target|frag (target)  --time-limit CPU-SEC (60)\n"
+           "                   --max-iterations K (0 = CPU time)  --seed S (1)  --solution-out FILE\n"
            "  epping         Rolling-horizon DP adapted from Epping (2004)\n"
            "                   --window W (6)  --max-states M (50000)  --select cost|bound (cost)  --solution-out FILE\n"
            "  sa             Simulated annealing over lane assignments\n"
@@ -43,6 +49,7 @@ std::vector<std::string> solver_columns(const std::string& name) {
     if (name == "greedy-paper") return PaperGreedySolver().columns();
     if (name == "greedy-fill") return FillRateGreedySolver().columns();
     if (name == "beam") return BeamSearchSolver({}).columns();
+    if (name == "lns") return LnsSolver({}).columns();
     if (name == "epping") return EppingSolver({}).columns();
     if (name == "sa") return SimulatedAnnealingSolver({}).columns();
     if (name == "sa-check") return DecoderCheckSolver(0).columns();
@@ -50,6 +57,25 @@ std::vector<std::string> solver_columns(const std::string& name) {
     if (name == "astar") return AStarSolver({}).columns();
     throw std::runtime_error("unknown solver: " + name);
 }
+
+namespace {
+
+// Options shared by the beam search and the initial beam search of the LNS.
+BeamSearchParams beam_params(const Options& opt) {
+    BeamSearchParams p;
+    p.beta = opt.get_int("beta", p.beta);
+    p.guide = opt.get_string("guide", p.guide);
+    p.tr_weight = opt.get_double("tr-weight", p.tr_weight);
+    p.tie_break = opt.get_string("tie-break", p.tie_break);
+    static const std::set<std::string> tie_breaks = {"progress", "key", "generation", "fill", "cost-low", "cost-high"};
+    if (!tie_breaks.count(p.tie_break) && p.tie_break.rfind("random:", 0) != 0)
+        throw std::runtime_error("beam: unknown --tie-break " + p.tie_break);
+    if (p.guide != "fragtr" && p.guide != "frag" && p.guide != "lbtr" && p.guide != "lb" && p.guide != "none")
+        throw std::runtime_error("beam: unknown guide " + p.guide);
+    return p;
+}
+
+}  // namespace
 
 std::unique_ptr<Solver> make_solver(const std::string& name, const Options& opt) {
     if (name == "greedy-paper") {
@@ -63,23 +89,32 @@ std::unique_ptr<Solver> make_solver(const std::string& name, const Options& opt)
     if (name == "beam") {
         opt.check_allowed({"beta", "guide", "tr-weight", "run-cap", "cap-penalty", "tie-break", "assignment-out",
                            "solution-out", "stats-out"});
-        BeamSearchParams p;
-        p.beta = opt.get_int("beta", p.beta);
-        p.guide = opt.get_string("guide", p.guide);
-        p.tr_weight = opt.get_double("tr-weight", p.tr_weight);
+        BeamSearchParams p = beam_params(opt);
         p.run_cap = opt.get_int("run-cap", p.run_cap);
         p.cap_penalty = opt.get_double("cap-penalty", p.cap_penalty);
-        p.tie_break = opt.get_string("tie-break", p.tie_break);
         p.assignment_out = opt.get_string("assignment-out", p.assignment_out);
         p.solution_out = opt.get_string("solution-out", p.solution_out);
         p.stats_out = opt.get_string("stats-out", p.stats_out);
-        static const std::set<std::string> tie_breaks = {"progress", "key", "generation", "fill", "cost-low",
-                                                         "cost-high"};
-        if (!tie_breaks.count(p.tie_break) && p.tie_break.rfind("random:", 0) != 0)
-            throw std::runtime_error("beam: unknown --tie-break " + p.tie_break);
-        if (p.guide != "fragtr" && p.guide != "frag" && p.guide != "lbtr" && p.guide != "lb" && p.guide != "none")
-            throw std::runtime_error("beam: unknown guide " + p.guide);
         return std::make_unique<BeamSearchSolver>(p);
+    }
+    if (name == "lns") {
+        opt.check_allowed({"beta", "guide", "tr-weight", "tie-break", "repair-width", "window-min", "window-max",
+                           "repair-guide", "time-limit", "max-iterations", "seed", "solution-out"});
+        LnsParams p;
+        p.start = beam_params(opt);
+        p.repair_width = opt.get_int("repair-width", p.repair_width);
+        p.window_min = opt.get_int("window-min", p.window_min);
+        p.window_max = opt.get_int("window-max", p.window_max);
+        p.repair_guide = opt.get_string("repair-guide", p.repair_guide);
+        p.time_limit = opt.get_double("time-limit", p.time_limit);
+        p.max_iterations = opt.get_long("max-iterations", p.max_iterations);
+        p.seed = opt.get_int("seed", p.seed);
+        p.solution_out = opt.get_string("solution-out", p.solution_out);
+        if (p.repair_guide != "target" && p.repair_guide != "frag")
+            throw std::runtime_error("lns: --repair-guide must be target or frag");
+        if (p.window_min < 1 || p.window_max < p.window_min) throw std::runtime_error("lns: bad window");
+        if (p.repair_width < 1) throw std::runtime_error("lns: bad repair width");
+        return std::make_unique<LnsSolver>(p);
     }
     if (name == "epping") {
         opt.check_allowed({"window", "max-states", "select", "solution-out"});

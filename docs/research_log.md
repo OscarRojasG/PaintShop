@@ -193,6 +193,23 @@ signed-rank test per group, beam vs the mean of the 5 seeds, with Holm correctio
 - With n = 10 per group the power is low: "no difference" does not prove equivalence.
 - The spread between SA seeds is about 2 changes from 3×3 on; the beam search is deterministic.
 
+## Large neighborhood search (2026-11-26; pull request #1)
+
+A collaborator contributed an LNS (`lns` solver): start from the beam search with width 1k, and rebuild windows of
+20–60 consecutive decisions with a beam search of width 100 that must reach the same buffer state at the end of the
+window, tracking the identity of every car (a car that stays must be stored in its lane, no car behind it can leave,
+and a car that stays is never retrieved), so the decisions after the window keep their cost. Non-worsening repairs are
+accepted. In the pull request (pilot code, 60 s of wall-clock time on a 4-core machine, tuned on 6 instances of the
+main set of the benchmark, seed 1), the sum of group means on the main set was 548.1 against 567.9 for the pilot beam
+search with width 10k, with the largest gains on large buffers (−9 to −11 %).
+
+Ported to the current code without those methodological issues: CPU time with the limit covering the initial beam
+search, the start uses the beam search configuration selected on the validation set, duplicate states in the repair
+keep the cheapest one (the pull request kept the first one), and ties at the cut of the repair are broken by a strict
+total order (seeded hash of the state key, then the key). The unused lane permutation of the pull request was removed.
+On 6 validation instances × 3 seeds (30 s), the port and the original give the same total (470). Its parameters are
+calibrated on the validation set like the other methods (`lns.sh`).
+
 ## Pending after the pilot (2026-11-26)
 
 - **Rerun every A* 3×3 run with the final code and the timing protocol** (one process per machine, CPU time), on the
