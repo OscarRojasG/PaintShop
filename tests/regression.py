@@ -81,7 +81,16 @@ def main():
         failures += 1
         print("FAIL sa reproducibility", {k: (r1[k], r2[k]) for k in keys})
 
-    print(f"{len(tests) + 1} checks, {failures} failures")
+    # The LNS with an iteration budget must be reproducible and never worse than its start.
+    lns = ["lns", f"{MAIN}/instance_15_5_100_1.mix", "--max-iterations", "100", "--seed", "3", "--tie-break",
+           "random:1"]
+    r1, r2 = run(lns), run(lns)
+    keys = ["beam_cost", "cost", "valid", "iterations", "accepted", "improvements", "failed"]
+    if any(r1[k] != r2[k] for k in keys) or r1["valid"] != "1" or int(r1["cost"]) > int(r1["beam_cost"]):
+        failures += 1
+        print("FAIL lns reproducibility", {k: (r1[k], r2[k]) for k in keys})
+
+    print(f"{len(tests) + 2} checks, {failures} failures")
     sys.exit(1 if failures else 0)
 
 

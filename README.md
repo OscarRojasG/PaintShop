@@ -18,6 +18,7 @@ annealing over lane assignments.
 | Solver | Description |
 |---|---|
 | `beam` | **Proposed.** Beam search over store/retrieve decisions with forced greedy retrievals, duplicate detection and lane symmetry. Nodes are ranked by cost + fragmentation bound + 10⁻³ · transitions inside the lanes (`--guide fragtr`). Other guides are kept for the ablation. |
+| `lns` | Large neighborhood search (contributed in pull request #1). Starts from the beam search; each iteration removes a window of consecutive decisions and rebuilds it with a narrow beam search that must reach the same buffer state at the end of the window, with every car in the same position, so the rest of the solution is kept. Repairs that are not worse are accepted. |
 | `sa` | Simulated annealing over the lane assignment of every car. Each assignment is decoded by a dynamic program that finds its best retrieval schedule, so the representation is complete. |
 | `epping` | Rolling-horizon exact DP adapted from Epping (2004, ch. 8) to the fully flexible variant. |
 | `greedy-paper` | Greedy and fill-rate greedy heuristics of Stappert et al. (supplementary material, Appendix J), implemented literally. |
@@ -160,6 +161,7 @@ echo "DATA_DIR=/path/to/data/PaintShop" > settings.local.env   # then copy insta
 | `exact.sh` | Exact optima of the 2×2 instances; with `--all` or a list of instances, A* on 3×3 (needs more than 100 GB of memory for 15 colors) |
 | `decoder_completeness.sh` | Restricted decoders A, B and C on 2×2 |
 | `sa.sh` | Simulated annealing: tuning, 60 s, and time-matched with 5 seeds |
+| `lns.sh` | Large neighborhood search: preliminary scan of its parameters (calibration and benchmark runs to be added) |
 | `hybrid.sh` | Beam search followed by simulated annealing |
 | `flow.sh` | Longest exclusive run and run caps |
 | `run_all.sh select\|report` | All of the above except A* on 3×3: calibration on the validation set, then the benchmark |
@@ -174,8 +176,8 @@ stops on CPU time), run with a timing protocol: one process at a time, pinned to
 (2 × Intel Xeon Gold 6148, GCC 9.4).
 
 The beam search, Epping's DP, the greedy heuristics and the exact methods are deterministic: rerunning them gives the
-same costs. The simulated annealing depends on time, so its results vary slightly between machines;
-`--max-iterations` replaces the clock with an iteration count for reproducible runs.
+same costs. The simulated annealing and the LNS depend on time, so their results vary slightly between machines; in
+both, `--max-iterations` replaces the clock with an iteration count for reproducible runs.
 
 Ties are broken by a strict total order (score, then the state itself), so the deterministic solvers do not depend
 on the standard library or on the order in which states are generated; `ctest --test-dir build` checks that the

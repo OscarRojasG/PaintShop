@@ -42,8 +42,7 @@ struct Candidate {
 
 }  // namespace
 
-Result BeamSearchSolver::solve(const Instance& I) {
-    Timer timer;
+int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
     const std::string& h = p_.guide;
     // Tie-break: "progress" | "key" | "generation" | "fill" | "cost-low" | "cost-high" | "random:<seed>".
     const std::string& tb = p_.tie_break;
@@ -211,16 +210,26 @@ Result BeamSearchSolver::solve(const Instance& I) {
     if (stats) std::fclose(stats);
     if (best_trace == -2) throw std::runtime_error("beam: no solution found");
 
+    decisions.clear();
+    for (int d = best_trace; d >= 0; d = trace[d].parent) decisions.push_back({trace[d].op, trace[d].lane});
+    std::reverse(decisions.begin(), decisions.end());
+    return bestc;
+}
+
+Result BeamSearchSolver::solve(const Instance& I) {
+    Timer timer;
+    const std::string& h = p_.guide;
+    std::vector<Move> decisions;
+    const int bestc = search(I, decisions);
+    const double w_tr = p_.tr_weight >= 0 ? p_.tr_weight : (h == "lbtr" || h == "fragtr") ? 1e-3 : 0;
+
     // Rebuild the best solution by replaying its decisions with the forced greedy retrievals.
-    std::vector<int> path;
-    for (int d = best_trace; d >= 0; d = trace[d].parent) path.push_back(d);
     Simulator R(I);
     R.run_cap = p_.run_cap;
     State best;
     best.lane = I.init;
     R.greedy_retrieve(best);
-    for (auto it = path.rbegin(); it != path.rend(); ++it) {
-        const Decision& d = trace[*it];
+    for (const Move& d : decisions) {
         if (d.op == 'S') R.store(best, d.lane);
         else R.retrieve(best, d.lane);
         R.greedy_retrieve(best);
@@ -242,7 +251,7 @@ Result BeamSearchSolver::solve(const Instance& I) {
     char w_buf[32];
     std::snprintf(w_buf, sizeof w_buf, "%g", w_tr);
     r.add("tr_weight", std::string(w_buf));
-    r.add("run_cap", S.run_cap);
+    r.add("run_cap", p_.run_cap);
     std::snprintf(w_buf, sizeof w_buf, "%g", p_.cap_penalty);
     r.add("cap_penalty", std::string(w_buf));
     r.add("tie_break", p_.tie_break);
