@@ -31,7 +31,8 @@ std::string solvers_usage() {
            "  lns            Large neighborhood search: beam search start, windows repaired by a narrow beam search\n"
            "                   start: --beta --guide --tr-weight --tie-break (as beam)\n"
            "                   --repair-width B (100)  --window-min K (20)  --window-max K (60)\n"
-           "                   --repair-guide target|frag (target)  --repair-target cars|colors (cars)\n"
+           "                   --repair-guide target|frag (target)  --repair-tr-weight W (that of the start)\n"
+           "                   --repair-target cars|colors (cars)\n"
            "                   --accept equal|improving (equal)  --time-limit CPU-SEC (60)\n"
            "                   --max-iterations K (0 = CPU time)  --seed S (1)  --solution-out FILE\n"
            "  epping         Rolling-horizon DP adapted from Epping (2004)\n"
@@ -100,14 +101,15 @@ std::unique_ptr<Solver> make_solver(const std::string& name, const Options& opt)
     }
     if (name == "lns") {
         opt.check_allowed({"beta", "guide", "tr-weight", "tie-break", "repair-width", "window-min", "window-max",
-                           "repair-guide", "repair-target", "accept", "time-limit", "max-iterations", "seed",
-                           "solution-out"});
+                           "repair-guide", "repair-tr-weight", "repair-target", "accept", "time-limit",
+                           "max-iterations", "seed", "solution-out"});
         LnsParams p;
         p.start = beam_params(opt);
         p.repair_width = opt.get_int("repair-width", p.repair_width);
         p.window_min = opt.get_int("window-min", p.window_min);
         p.window_max = opt.get_int("window-max", p.window_max);
         p.repair_guide = opt.get_string("repair-guide", p.repair_guide);
+        p.repair_tr_weight = opt.get_double("repair-tr-weight", p.repair_tr_weight);
         p.repair_target = opt.get_string("repair-target", p.repair_target);
         p.accept = opt.get_string("accept", p.accept);
         if (p.repair_target != "cars" && p.repair_target != "colors")

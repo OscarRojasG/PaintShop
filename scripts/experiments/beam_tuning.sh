@@ -2,7 +2,7 @@
 # Calibration of the beam search on the validation set: bound of the guide (none, distinct remaining colors, or
 # fragmentation), weight w of the transitions inside the lanes (--tr-weight) and tie-break rule.
 #
-# Usage: scripts/experiments/beam_tuning.sh prelim|tune
+# Usage: scripts/experiments/beam_tuning.sh prelim|tune|tune-ext
 #   prelim: preliminary scan that sets the range of w for the grid of the calibration: the three bounds with
 #           w in {0, 1e-4, 1e-3, 1e-2, 1e-1, 1}, width 1k, tie-break random:1, on the 170 validation instances of the
 #           main set. Every w from 1e-4 to 0.1 gave the same result: costs and bounds are integers and there are at
@@ -12,6 +12,9 @@
 #           width 1k on the 790 validation instances (four sets) and width 10k on the 170 of the main set.
 #           Selection (scripts/analysis/selection.py): the configuration with the lowest total cost over both widths
 #           becomes the proposed method; the best configuration of each bound is used by the ablation of the guide.
+#   tune-ext: the same grid with w in {0.15, 0.2, 0.4, 0.5, 0.7}: in `tune` the best w (0.3) was inside the range
+#           but its neighbors were far worse (+5 % at 0.1, +9 % at 1), so the range was refined around it. The
+#           selection uses both parts.
 # Costs only (no times are reported), so the runs are parallel.
 source "$(dirname "$0")/common.sh"
 VALIDATION=instances/validation
@@ -26,21 +29,23 @@ prelim)
         done
     done | run beam_tuning/validation_prelim.csv
     ;;
-tune)
+tune | tune-ext)
+    WEIGHTS=$([[ $1 == tune ]] && echo "0 0.001 0.1 0.3 1" || echo "0.15 0.2 0.4 0.5 0.7")
+    SUFFIX=$([[ $1 == tune ]] && echo "" || echo "_ext")
     RULES=(progress key generation fill cost-low cost-high random:1 random:2 random:3 random:4 random:5)
     grid() {  # grid <width> <instances...>
         local b=$1
         shift
         for f in $(instances "$@"); do
             for g in none lb frag; do
-                for w in 0 0.001 0.1 0.3 1; do
+                for w in $WEIGHTS; do
                     for t in "${RULES[@]}"; do echo "beam $f --beta $b --guide $g --tr-weight $w --tie-break $t"; done
                 done
             done
         done
     }
-    grid 1000 "$VALIDATION" | run beam_tuning/validation_b1000_all_sets.csv
-    grid 10000 "$VALIDATION/quadratic_buffer" | run beam_tuning/validation_b10000_quadratic.csv
+    grid 1000 "$VALIDATION" | run "beam_tuning/validation_b1000_all_sets$SUFFIX.csv"
+    grid 10000 "$VALIDATION/quadratic_buffer" | run "beam_tuning/validation_b10000_quadratic$SUFFIX.csv"
     ;;
-*) echo "usage: $0 prelim|tune" >&2; exit 2 ;;
+*) echo "usage: $0 prelim|tune|tune-ext" >&2; exit 2 ;;
 esac

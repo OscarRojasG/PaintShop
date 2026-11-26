@@ -21,7 +21,7 @@ namespace paintshop {
 //   3. the cheapest repair replaces the window if it is not worse (equal-cost repairs are accepted: plateau moves).
 // Repair guide: cost + h + w * transitions inside the lanes, with h = colors other than the current one that still
 // have to leave before the target ("target"), or the fragmentation bound ("frag", and always for a window that
-// reaches the end); w is the transition weight of the start (start.tr_weight, or the default of its guide).
+// reaches the end); w is repair_tr_weight, by default the transition weight of the start.
 // Duplicate states keep the cheapest one; ties are broken by a seeded hash of the state key, then by the key.
 // The time limit (CPU time) covers the whole run, including the initial beam search.
 struct LnsParams {
@@ -30,6 +30,7 @@ struct LnsParams {
     int window_min = 20;      // window length in decisions
     int window_max = 60;
     std::string repair_guide = "target";  // target | frag
+    double repair_tr_weight = -1;         // transition weight in the repair guide; < 0 = that of the start
     // Ablations: "colors" drops the tracking of car identities in the repair (it only requires the same colors in
     // every lane position at the target); "improving" accepts only repairs that lower the cost (no plateau moves).
     std::string repair_target = "cars";   // cars | colors
@@ -46,8 +47,9 @@ public:
     explicit LnsSolver(LnsParams p) : p_(std::move(p)) {}
     std::string name() const override { return "lns"; }
     std::vector<std::string> columns() const override {
-        return {"beta", "guide", "tr_weight", "tie_break", "repair_width", "window", "repair_guide", "repair_target",
-                "accept", "time_limit", "seed", "beam_cost", "cost", "valid", "iterations", "accepted", "improvements",
+        return {"beta", "guide", "tr_weight", "tie_break", "repair_width", "window",
+                "repair_guide", "repair_tr_weight", "repair_target", "accept", "time_limit", "seed",
+                "beam_cost", "cost", "valid", "iterations", "accepted", "improvements",
                 "failed", "time_beam", "time"};
     }
     Result solve(const Instance& I) override;

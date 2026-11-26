@@ -80,6 +80,7 @@ Result LnsSolver::solve(const Instance& I) {
     Timer timer;
     const BeamSearchParams& bp = p_.start;
     const double w_tr = bp.tr_weight >= 0 ? bp.tr_weight : (bp.guide == "lbtr" || bp.guide == "fragtr") ? 1e-3 : 0;
+    const double w_repair = p_.repair_tr_weight >= 0 ? p_.repair_tr_weight : w_tr;
     Simulator S(I);  // records the output, needed by the repair
     SuffixColors suffix = suffix_colors(I);
     std::mt19937_64 rng(p_.seed);
@@ -141,7 +142,7 @@ Result LnsSolver::solve(const Instance& I) {
         };
         std::vector<int> left(I.C + 1);
         auto score = [&](const State& s) -> double {
-            double v = s.cost + w_tr * lane_transitions(s);
+            double v = s.cost + w_repair * lane_transitions(s);
             if (to_end || p_.repair_guide == "frag") return v + fragmentation_bound(I, suffix, s);
             int h = 0;  // colors other than the current one that still have to leave before the target
             for (int c = 1; c <= I.C; c++)
@@ -294,6 +295,8 @@ Result LnsSolver::solve(const Instance& I) {
     r.add("repair_width", p_.repair_width);
     r.add("window", std::to_string(p_.window_min) + "-" + std::to_string(p_.window_max));
     r.add("repair_guide", p_.repair_guide);
+    std::snprintf(buf, sizeof buf, "%g", w_repair);
+    r.add("repair_tr_weight", std::string(buf));
     r.add("repair_target", p_.repair_target);
     r.add("accept", p_.accept);
     std::snprintf(buf, sizeof buf, "%g", p_.time_limit);
