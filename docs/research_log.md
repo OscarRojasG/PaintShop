@@ -277,6 +277,13 @@ every state (`experiments-v3`) removes the penalty: no failures for any K, and c
 penalty of each cap (K = 20: 13,103 = 13,103; K = 10: 13,170 vs 13,251; K = 5: 13,701 vs 13,928). Runs without a cap
 are unchanged (340/340 identical; regression test passes).
 
+**Scope (2026-11-27).** Every experiment runs on the four sets of the benchmark (the main-set-only scope of several
+experiments was inherited from the pilot); the Epping configuration is selected on the four validation sets. Dropped
+from the experiments: the completeness of lane-assignment decoders (it supported the representation of the discarded
+SA) and the pilot fill-rate greedy (`greedy-fill`; the literal reimplementation of the paper's greedies is the one
+used). The implied values of the paper are no longer rounded to 0.1 (best at 10 h: 672.7 instead of 672.8). Reported
+widths stay 1k and 10k (a fast and a quality setting, both well under the 5 min of the paper).
+
 ## Pending (updated 2026-11-27)
 
 - **Rerun every A* 3×3 run with the final code and the timing protocol** (one process per machine, CPU time), on the
@@ -291,3 +298,5 @@ are unchanged (340/340 identical; regression test passes).
   (rerun afterwards, all solved) are replaced by the new runs.
 - Flow experiment on the benchmark (`flow.sh`).
 - Optional: report the number of generated states per run (a machine-independent measure of effort).
+- Before publishing the code: remove or mark as pilot the legacy guides (`lbtr`, `fragtr`), the SA, the LNS, the
+  hybrid, `greedy-fill` and the `--decoder` option of `astar`.
