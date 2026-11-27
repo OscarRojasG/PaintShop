@@ -1,11 +1,11 @@
-"""Ablation of the tie-break rule of the beam search (guides fragtr and lbtr).
+"""Ablation of the tie-break rule of the selected beam search (fragmentation bound, transition weight 0.4).
 
 For each guide, width and instance set: total cost (sum over instances) of every deterministic rule, and the mean and
 range of the random tie-break over its seeds (the effect of ties by chance). Each deterministic rule is compared with
 the best one by a paired Wilcoxon signed-rank test over the instances, with Holm correction.
 
-The rule of each guide is selected on the validation set by scripts/analysis/selection.py (lowest total cost over all
-runs of the guide; the random tie-break counts as one rule, with the mean over its seeds). The benchmark runs only
+The rule was selected on the validation set together with the bound and the weight (beam_tuning.sh,
+scripts/analysis/selection.py); the validation tables come from those runs. The benchmark runs (tie_break.sh) only
 show the sensitivity of the reported results to the tie-break.
 
 Usage: python tie_break.py validation|benchmark      Output: experiments/tables/tie_break_<split>.txt
@@ -65,15 +65,18 @@ def main():
     split = sys.argv[1] if len(sys.argv) > 1 else "validation"
     out = Report(f"tie_break_{split}.txt")
     out(f"Tie-break ablation of the beam search ({split} set). Total = sum of color changes over the instances.")
-    frag1k = load(f"tie_break/{split}_fragtr_b1000_all_sets.csv")
-    frag_main = load(f"tie_break/{split}_fragtr_quadratic.csv")
-    lbtr_main = load(f"tie_break/{split}_lbtr_quadratic.csv")
+    if split == "validation":
+        conf = dict(guide="frag", tr_weight="0.4")
+        w1k = load("beam_tuning/validation_b1000_all_sets_ext.csv", **conf)
+        w10k = load("beam_tuning/validation_b10000_quadratic_ext.csv", **conf)
+    else:
+        rows = load("tie_break/benchmark_tie_break.csv")
+        w1k = [r for r in rows if r["beta"] == "1000"]
+        w10k = [r for r in rows if r["beta"] == "10000"]
     for s in SETS:
-        block(out, [r for r in frag1k if r["dataset"].startswith(s)], f"fragtr, width 1k, {s}")
-    block(out, frag1k, "fragtr, width 1k, all sets")
-    block(out, frag_main, "fragtr, width 10k, quadratic_buffer")
-    for beta in ("1000", "10000"):
-        block(out, [r for r in lbtr_main if r["beta"] == beta], f"lbtr, width {beta}, quadratic_buffer")
+        block(out, [r for r in w1k if r["dataset"].startswith(s)], f"width 1k, {s}")
+    block(out, w1k, "width 1k, all sets")
+    block(out, w10k, "width 10k, quadratic_buffer")
     out.save()
 
 

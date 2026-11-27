@@ -11,7 +11,7 @@ import csv
 import os
 from collections import Counter, defaultdict
 
-from common import EXPERIMENTS, MAIN_GROUPS, Report, instance_fields, label, load
+from common import EXPERIMENTS, MAIN_GROUPS, Report, instance_fields, label, load, seed_mean
 from optimality import optima
 
 COLUMNS = {"inv_gr_ft_gs": "RL (all masks)", "Greedy": "greedy", "gurobi_reward": "Gurobi"}
@@ -24,8 +24,8 @@ def main():
         G[(int(r["num_of_colors"]), int(r["buffer_size"]))].append(r)
     opt = {(r["colors"], int(r["size"]), r["index"]): o
            for inst, o in optima().items() for r in [instance_fields(inst)] if r["dataset"] == "quadratic_buffer"}
-    beam = {(r["colors"], int(r["size"]), r["index"]): int(r["cost"])
-            for r in load("beam_fragtr/beam_fragtr_quadratic.csv", beta=10000)}
+    beam = seed_mean(load("beam/beam_quadratic.csv", beta=10000),
+                     key=lambda r: (r["colors"], int(r["size"]), r["index"]))  # mean over the 5 seeds
 
     below, checked, beat, n = 0, 0, Counter(), 0
     out = Report("literature_comparison.txt")
@@ -47,7 +47,7 @@ def main():
         out(f"{label(g):8s} " + " ".join(f"{means[c]:15.1f}" for c in COLUMNS) + f" {b:8.1f} {ostr}")
     out()
     out(f"Their values below a proven optimum: {below} of {checked} comparisons.")
-    out("Instances where the beam search (fragtr, 10k) is better: "
+    out("Instances where the beam search (10k, mean over seeds) is better: "
         + ", ".join(f"{COLUMNS[c]} {beat[c]}/{n}" for c in COLUMNS))
     out.save()
 

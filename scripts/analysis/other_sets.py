@@ -1,5 +1,5 @@
-"""Beam search (fragtr, widths 1k and 10k) on the other instance sets, against the best of the paper at 5 min
-(implied from Tables F.3-F.5 and Table 6).
+"""The selected beam search (widths 1k and 10k, mean over 5 seeds) on the other instance sets, against the best of the
+paper at 5 min (implied from Tables F.3-F.5 and Table 6). Costs only: these runs do not follow the timing protocol.
 
 Output: experiments/tables/other_sets.txt
 """
@@ -12,18 +12,17 @@ from paper_data import EXPONENTIAL_FOLDER, LINEAR_FOLDER, OTHER_SETS, RECTANGULA
 
 def main():
     greedy = load("greedy/greedy_paper_other_sets.csv")
-    beam = load("beam_fragtr/beam_fragtr_other_sets.csv")
+    beam = load("beam/beam_other_sets.csv")
     bad = sum(r["valid_greedy"] != "1" or r["valid_fill"] != "1" for r in greedy) + sum(r["valid"] != "1" for r in beam)
     G, F = defaultdict(dict), defaultdict(dict)
-    B, T = defaultdict(lambda: defaultdict(dict)), defaultdict(list)
+    B = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     for r in greedy:
         key = (r["dataset"], r["colors"], r["size"])
         G[key][r["index"]] = int(r["greedy"])
         F[key][r["index"]] = int(r["greedy_fill"])
     for r in beam:
         key = (r["dataset"], r["colors"], r["size"])
-        B[key][int(r["beta"])][r["index"]] = int(r["cost"])
-        T[(key, int(r["beta"]))].append(float(r["time"]))
+        B[key][int(r["beta"])][r["index"]].append(int(r["cost"]))
 
     out = Report("other_sets.txt")
     out(f"invalid solutions: {bad}")
@@ -31,7 +30,7 @@ def main():
     def report(name, keys, tab, labels):
         out()
         out(f"== {name} ==  M = best of the paper (5 min) implied by both greedies; RL and SA = M*(1+ARPD)")
-        out(f"{'group':9s} {'M(gre)':>7s} {'M(fill)':>7s} {'RL':>6s} {'SA':>6s} | {'BS1k':>6s} {'BS10k':>6s}  t10k")
+        out(f"{'group':9s} {'M(gre)':>7s} {'M(fill)':>7s} {'RL':>6s} {'SA':>6s} | {'BS1k':>6s} {'BS10k':>6s}")
         s = dict(M=0, b10=0, rl=0, w=0, n=0)
         for j, (key, lab) in enumerate(zip(keys, labels)):
             if key not in G or len(G[key]) < 10:
@@ -39,10 +38,9 @@ def main():
             mg = st.mean(G[key].values()) / (1 + tab[0][j] / 100)
             mf = st.mean(F[key].values()) / (1 + tab[1][j] / 100)
             m = (mg + mf) / 2
-            b1, b10 = st.mean(B[key][1000].values()), st.mean(B[key][10000].values())
+            b1, b10 = (st.mean(st.mean(v) for v in B[key][b].values()) for b in (1000, 10000))
             rl, sa = m * (1 + tab[2][j] / 100), m * (1 + tab[3][j] / 100)
-            out(f"{lab:9s} {mg:7.1f} {mf:7.1f} {rl:6.1f} {sa:6.1f} | {b1:6.1f} {b10:6.1f}  "
-                f"{st.mean(T[(key, 10000)]):5.1f}s")
+            out(f"{lab:9s} {mg:7.1f} {mf:7.1f} {rl:6.1f} {sa:6.1f} | {b1:6.1f} {b10:6.1f}")
             s["M"] += m
             s["b10"] += b10
             s["rl"] += rl
