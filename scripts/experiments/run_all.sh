@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Runs every experiment that fits on a workstation. Not included: the A* runs on 3x3 instances, which need a
-# large-memory machine (see exact.sh), and the discarded methods (hybrid.sh, sa.sh, lns.sh: see docs/research_log.md).
+# Runs every experiment that fits on a workstation, on the four sets of the benchmark. Not included: the A* runs on 3x3
+# instances, which need a large-memory machine (see exact.sh), and the discarded methods (hybrid.sh, sa.sh, lns.sh: see
+# docs/research_log.md).
 #
 # Usage: scripts/experiments/run_all.sh select|costs|timed|final
 #   select: calibration on the validation set (beam search: bound x transition weight x tie-break; Epping's DP).
@@ -21,16 +22,24 @@ select)
     ;;
 costs)
     "$D/greedy.sh"
-    "$D/beam.sh" other
     "$D/beam.sh" ablation
     "$D/tie_break.sh"
     "$D/flow.sh"
+    "$D/beam.sh" curve
+    "$D/beam.sh" curve-other
     ;;
 timed)
     "$D/beam.sh" main
+    "$D/beam.sh" other
+    "$D/beam.sh" small
     "$D/exact.sh"
+    "$D/exact.sh" --2x2-other
     "$D/epping.sh" benchmark
+    "$D/epping.sh" benchmark-other
     ;;
-final) "$D/decoder_completeness.sh" ;;
+final)
+    "$D/decoder_completeness.sh"
+    "$D/decoder_completeness.sh" other
+    ;;
 *) echo "usage: $0 select|costs|timed|final" >&2; exit 2 ;;
 esac
