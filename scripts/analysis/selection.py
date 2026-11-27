@@ -5,7 +5,7 @@ validation experiments: the configuration with the lowest total cost (sum over t
     validation run (width 1k on the four sets, width 10k on the main set). The random tie-break is one rule; its cost
     is the mean over its 5 seeds (the benchmark runs use the same 5 seeds and report the mean). The best
     configuration overall is the proposed method; the best one of each bound is used by the ablation of the guide.
-  - Epping's DP (epping.sh validation): end-state rule and window.
+  - Epping's DP (epping.sh validation, four sets): end-state rule and window.
 
 The selected beam search is set in $BEAM (scripts/experiments/common.sh) and used on the benchmark.
 
@@ -64,7 +64,7 @@ def main():
     for g in ("none", "lb", "frag"):
         section(out, f"Beam search, bound {g} (ablation)", beam, config, rows_filter=lambda r, g=g: r["guide"] == g,
                 top=5)
-    section(out, "Epping's DP (end-state rule, window)", ["epping/validation_epping_quadratic.csv"],
+    section(out, "Epping's DP (end-state rule, window)", ["epping/validation_epping_all_sets.csv"],
             lambda r: (r["select"], r["window"]))
     out.save()
 

@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
 # Exact optima.
-#   2x2: exact 0-1 search (about 0.1 s per instance).
+#   2x2: exact 0-1 search (about 0.1 s per instance); without arguments on the main set, with --2x2-other on the 2x2
+#        instances of the other sets.
 #   3x3: A* with the fragmentation bound, using the best beam search cost as upper bound. It needs a lot of memory
 #        (up to ~1.3e9 states, more than 100 GB for 15 colors), so by default it only runs on the instances given as
 #        arguments; with --all it runs every 3x3 instance (main and other sets). The reported runs used
 #        MEMORY_KB=160000000 and --max-states-millions 100000 on a large-memory server.
 #
-# Usage: scripts/experiments/exact.sh [--all | instance.mix ...]
+# Usage: scripts/experiments/exact.sh [--2x2-other | --all | instance.mix ...]
 source "$(dirname "$0")/common.sh"
 
 if [[ $# -eq 0 ]]; then
     instances "$MAIN" | grep "_2_100_" | sed 's/^/exact /' | TIMING=1 TIMEOUT=10m run exact/exact_2x2.csv
+    exit 0
+fi
+if [[ "$1" == "--2x2-other" ]]; then
+    instances "${OTHER_SETS[@]}" | grep "_2_100_" | sed 's/^/exact /' | TIMING=1 TIMEOUT=10m run exact/exact_2x2_other_sets.csv
     exit 0
 fi
 
