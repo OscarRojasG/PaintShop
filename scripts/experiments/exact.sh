@@ -19,6 +19,6 @@ if [[ "$1" == "--all" ]]; then
 fi
 # Upper bound: best cost found by any beam search run on the instance.
 for f in "$@"; do
-    ub=$(for r in "$EXPERIMENTS_DIR"/beam_*/*.csv; do csv_select "$r" cost "instance=$f"; done | sort -n | head -1)
+    ub=$(for r in "$EXPERIMENTS_DIR"/beam/*.csv; do csv_select "$r" cost "instance=$f"; done | sort -n | head -1)
     echo "astar $f --ub $ub --max-states-millions 100000"
 done | run exact/astar_3x3.csv
