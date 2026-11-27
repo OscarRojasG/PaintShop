@@ -3,14 +3,12 @@
 # instances, which need a large-memory machine (see exact.sh), and the discarded methods (hybrid.sh, sa.sh, lns.sh: see
 # docs/research_log.md).
 #
-# Usage: scripts/experiments/run_all.sh select|costs|timed|final
+# Usage: scripts/experiments/run_all.sh select|costs|timed
 #   select: calibration on the validation set (beam search: bound x transition weight x tie-break; Epping's DP).
 #           Then run `python scripts/analysis/selection.py` and set the selected beam search in $BEAM (common.sh).
 #   costs:  experiments on the benchmark whose times are not reported (parallel).
 #   timed:  experiments on the benchmark whose times are reported (timing protocol, one process per machine).
-#   final:  experiments that need the results of `timed` (upper bounds from the beam search).
-# With SHARD=k/n, `costs` and `timed` can be split across machines (merge the parts with merge_shards.sh before
-# `final`).
+# With SHARD=k/n, `costs` and `timed` can be split across machines (merge the parts with merge_shards.sh).
 set -euo pipefail
 D="$(cd "$(dirname "$0")" && pwd)"
 
@@ -37,9 +35,5 @@ timed)
     "$D/epping.sh" benchmark
     "$D/epping.sh" benchmark-other
     ;;
-final)
-    "$D/decoder_completeness.sh"
-    "$D/decoder_completeness.sh" other
-    ;;
-*) echo "usage: $0 select|costs|timed|final" >&2; exit 2 ;;
+*) echo "usage: $0 select|costs|timed" >&2; exit 2 ;;
 esac
