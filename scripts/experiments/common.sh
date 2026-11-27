@@ -43,4 +43,4 @@ csv_select() {
 # Configuration of the beam search selected on the validation set (scripts/analysis/selection.py; see
 # beam_tuning.sh): bound of the guide, weight of the transitions and tie-break. Used by every experiment that runs the
 # proposed beam search, including the start of the LNS.
-BEAM="--guide frag --tr-weight 0.001 --tie-break random:1"
+BEAM="--guide frag --tr-weight 0.4 --tie-break random:1"
