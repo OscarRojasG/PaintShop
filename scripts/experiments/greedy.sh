@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Greedy heuristics of Stappert et al. (literal reimplementation, used for the calibration) on every set,
-# and our pilot fill-rate greedy on the main set.
+# and our pilot fill-rate greedy, on every set.
 source "$(dirname "$0")/common.sh"
 
 instances "$MAIN" | sed 's/^/greedy-paper /' | run greedy/greedy_paper_quadratic.csv
