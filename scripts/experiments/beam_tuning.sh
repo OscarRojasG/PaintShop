@@ -14,7 +14,8 @@
 #           becomes the proposed method; the best configuration of each bound is used by the ablation of the guide.
 #   tune-ext: the same grid with w in {0.15, 0.2, 0.4, 0.5, 0.7}: in `tune` the best w (0.3) was inside the range
 #           but its neighbors were far worse (+5 % at 0.1, +9 % at 1), so the range was refined around it. The
-#           selection uses both parts.
+#           selection uses both parts. Result: frag, w = 0.4, random (inside the range; neighbors +0.8 % at 0.3 and
+#           +0.6 % at 0.5; w = 0.4 is also the best w of every bound, at both widths).
 # Costs only (no times are reported), so the runs are parallel.
 source "$(dirname "$0")/common.sh"
 VALIDATION=instances/validation
