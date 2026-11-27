@@ -25,7 +25,7 @@ std::string solvers_usage() {
            "  beam           Beam search\n"
            "                   --beta N (1000)  --guide fragtr|frag|lbtr|lb|none (fragtr)\n"
            "                   --tr-weight W (default of the guide)\n"
-           "                   --run-cap K (0 = unlimited)  --cap-penalty P (0.5)\n"
+           "                   --run-cap K (0 = unlimited)\n"
            "                   --tie-break progress|key|generation|fill|cost-low|cost-high|random:<seed>\n"
            "                   --assignment-out FILE  --solution-out FILE  --stats-out FILE\n"
            "  lns            Large neighborhood search: beam search start, windows repaired by a narrow beam search\n"
@@ -89,11 +89,10 @@ std::unique_ptr<Solver> make_solver(const std::string& name, const Options& opt)
         return std::make_unique<FillRateGreedySolver>();
     }
     if (name == "beam") {
-        opt.check_allowed({"beta", "guide", "tr-weight", "run-cap", "cap-penalty", "tie-break", "assignment-out",
+        opt.check_allowed({"beta", "guide", "tr-weight", "run-cap", "tie-break", "assignment-out",
                            "solution-out", "stats-out"});
         BeamSearchParams p = beam_params(opt);
         p.run_cap = opt.get_int("run-cap", p.run_cap);
-        p.cap_penalty = opt.get_double("cap-penalty", p.cap_penalty);
         p.assignment_out = opt.get_string("assignment-out", p.assignment_out);
         p.solution_out = opt.get_string("solution-out", p.solution_out);
         p.stats_out = opt.get_string("stats-out", p.stats_out);

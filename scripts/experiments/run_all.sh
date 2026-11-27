@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Runs every experiment that fits on a workstation. Not included: the A* runs on 3x3 instances, which need a
-# large-memory machine (see exact.sh); the flow experiment (flow.sh), whose penalty is calibrated separately; and the
-# discarded methods (hybrid.sh, sa.sh, lns.sh: see docs/research_log.md).
+# large-memory machine (see exact.sh), and the discarded methods (hybrid.sh, sa.sh, lns.sh: see docs/research_log.md).
 #
 # Usage: scripts/experiments/run_all.sh select|costs|timed|final
 #   select: calibration on the validation set (beam search: bound x transition weight x tie-break; Epping's DP).
@@ -25,6 +24,7 @@ costs)
     "$D/beam.sh" other
     "$D/beam.sh" ablation
     "$D/tie_break.sh"
+    "$D/flow.sh"
     ;;
 timed)
     "$D/beam.sh" main

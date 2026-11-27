@@ -23,9 +23,9 @@ struct BeamSearchParams {
     int beta = 1000;
     std::string guide = "fragtr";
     double tr_weight = -1;            // weight w of the transitions; < 0 = default of the guide (see above)
-    int run_cap = 0;                  // 0 = unlimited
-    // With a run cap: weight of the penalty on the occupancy that could not drop to the cap before the input runs out.
-    double cap_penalty = 0.5;
+    // Maximum length of an exclusive run of stores or retrievals (0 = unlimited). States that can no longer be
+    // completed within the cap are pruned with an exact test (Simulator::viable), so the search never fails.
+    int run_cap = 0;
     // Tie-break after the score: progress, key, generation, fill, cost-low, cost-high or random:<seed> (see the
     // comparator in beam_search.cpp); selected on the validation set (scripts/analysis/selection.py).
     std::string tie_break = "progress";
@@ -39,7 +39,7 @@ public:
     explicit BeamSearchSolver(BeamSearchParams p) : p_(std::move(p)) {}
     std::string name() const override { return "beam"; }
     std::vector<std::string> columns() const override {
-        return {"beta", "guide", "tr_weight", "run_cap", "cap_penalty", "tie_break", "cost", "valid", "time",
+        return {"beta", "guide", "tr_weight", "run_cap", "tie_break", "cost", "valid", "time",
                 "max_run"};
     }
     Result solve(const Instance& I) override;

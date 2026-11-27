@@ -52,7 +52,7 @@ public:
 
     bool can_retrieve(const State& s) const;
     bool can_store(const State& s) const;
-    // With a run cap, everything left in the buffer when the input is exhausted leaves in a single run.
+    // With a run cap: whether the state can still be completed without exceeding the cap (exact test, see state.cpp).
     bool viable(const State& s) const;
     bool done(const State& s) const;
     int fill(const State& s) const;

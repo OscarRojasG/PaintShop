@@ -164,8 +164,8 @@ echo "DATA_DIR=/path/to/data/PaintShop" > settings.local.env   # then copy insta
 | `sa.sh` | Simulated annealing (discarded: preliminary scan only) |
 | `lns.sh` | Large neighborhood search (discarded): preliminary scan, and the final comparison with a wider beam search at the same time |
 | `hybrid.sh` | Beam search followed by simulated annealing (discarded) |
-| `flow.sh` | Longest exclusive run and run caps (to be updated to the selected configuration) |
-| `run_all.sh select\|costs\|timed\|final` | Calibration on the validation set, then the benchmark (except A* on 3×3, flow and the discarded methods) |
+| `flow.sh` | Longest exclusive run and its cap (exact feasibility pruning, no parameter) |
+| `run_all.sh select\|costs\|timed\|final` | Calibration on the validation set, then the benchmark (except A* on 3×3 and the discarded methods) |
 
 Jobs that fail (error, time or memory limit) are listed in `<output>.csv.failed`.
 
