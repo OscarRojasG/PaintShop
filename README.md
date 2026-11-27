@@ -141,7 +141,7 @@ Existing result files are never overwritten unless `OVERWRITE=1` is set; to reru
 the reported results, set another output directory:
 
 ```bash
-EXPERIMENTS_DIR=/tmp/rerun JOBS=8 scripts/experiments/beam.sh
+EXPERIMENTS_DIR=/tmp/rerun JOBS=8 scripts/experiments/beam.sh other
 ```
 
 All paths of inputs and outputs (instances, experiments, logs) are set in `settings.env`, relative to `DATA_DIR`
@@ -155,16 +155,17 @@ echo "DATA_DIR=/path/to/data/PaintShop" > settings.local.env   # then copy insta
 | Script | Experiments |
 |---|---|
 | `greedy.sh` | Greedy heuristics of the paper on every set; pilot fill-rate greedy |
-| `beam.sh` | Beam search with the lbtr and fragtr guides on every set; ablation without guide |
-| `tie_break.sh validation\|benchmark` | Tie-break rules of the beam search: selection on the validation set, sensitivity on the benchmark |
+| `beam_tuning.sh` | Calibration of the beam search on the validation set (bound × transition weight × tie-break) |
+| `beam.sh main\|other\|ablation` | Selected beam search, widths 1k and 10k, 5 seeds: main set (timed), other sets, ablation of the bound and the transition weight |
+| `tie_break.sh` | Sensitivity of the results to the tie-break rule (benchmark) |
 | `epping.sh` | Epping's rolling-horizon DP (6 configurations) |
 | `exact.sh` | Exact optima of the 2×2 instances; with `--all` or a list of instances, A* on 3×3 (needs more than 100 GB of memory for 15 colors) |
 | `decoder_completeness.sh` | Restricted decoders A, B and C on 2×2 |
-| `sa.sh` | Simulated annealing: tuning, 60 s, and time-matched with 5 seeds |
-| `lns.sh` | Large neighborhood search: preliminary scan of its parameters (calibration and benchmark runs to be added) |
-| `hybrid.sh` | Beam search followed by simulated annealing |
-| `flow.sh` | Longest exclusive run and run caps |
-| `run_all.sh select\|report` | All of the above except A* on 3×3: calibration on the validation set, then the benchmark |
+| `sa.sh` | Simulated annealing (discarded: preliminary scan only) |
+| `lns.sh` | Large neighborhood search (discarded): preliminary scan, and the final comparison with a wider beam search at the same time |
+| `hybrid.sh` | Beam search followed by simulated annealing (discarded) |
+| `flow.sh` | Longest exclusive run and run caps (to be updated to the selected configuration) |
+| `run_all.sh select\|costs\|timed\|final` | Calibration on the validation set, then the benchmark (except A* on 3×3, flow and the discarded methods) |
 
 Jobs that fail (error, time or memory limit) are listed in `<output>.csv.failed`.
 
