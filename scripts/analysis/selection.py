@@ -3,14 +3,11 @@ validation experiments: the configuration with the lowest total cost (sum over t
 
   - Beam search (beam_tuning.sh tune): bound of the guide, weight of the transitions and tie-break rule, over every
     validation run (width 1k on the four sets, width 10k on the main set). The random tie-break is one rule; its cost
-    is the mean over its 5 seeds (the reported runs use seed 1, fixed beforehand, not the best seed). The best
+    is the mean over its 5 seeds (the benchmark runs use the same 5 seeds and report the mean). The best
     configuration overall is the proposed method; the best one of each bound is used by the ablation of the guide.
-  - Simulated annealing (sa.sh tune): t0, tf and decoder width; the cost of a configuration is the mean over its
-    5 seeds.
   - Epping's DP (epping.sh validation): end-state rule and window.
 
-The selected configurations are then set in the experiment scripts (and the beam search default) and used on the
-benchmark.
+The selected beam search is set in $BEAM (scripts/experiments/common.sh) and used on the benchmark.
 
 Output: experiments/tables/selection.txt
 """
@@ -67,8 +64,6 @@ def main():
     for g in ("none", "lb", "frag"):
         section(out, f"Beam search, bound {g} (ablation)", beam, config, rows_filter=lambda r, g=g: r["guide"] == g,
                 top=5)
-    section(out, "Simulated annealing (t0, tf, decoder width)", ["sa/validation_tuning.csv"],
-            lambda r: (r["t0"], r["tf"], r["decoder_width"]))
     section(out, "Epping's DP (end-state rule, window)", ["epping/validation_epping_quadratic.csv"],
             lambda r: (r["select"], r["window"]))
     out.save()

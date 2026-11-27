@@ -87,3 +87,13 @@ class Report:
 
 def nested():
     return defaultdict(dict)
+
+
+def seed_mean(records, field="cost", cast=int, key=None):
+    """{key(record): mean of field over the records with that key} (default key: instance path), e.g. the mean over the
+    seeds of the random tie-break."""
+    key = key or (lambda r: r["instance"])
+    acc = defaultdict(list)
+    for r in records:
+        acc[key(r)].append(cast(r[field]))
+    return {k: sum(v) / len(v) for k, v in acc.items()}

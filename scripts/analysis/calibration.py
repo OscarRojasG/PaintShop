@@ -1,5 +1,5 @@
 """Recovers the absolute group means of Stappert et al. (5 min) from their ARPD (Table F.1) and our reimplementation
-of their greedy heuristics, and compares them with the beam search (lbtr guide) and the exact optima.
+of their greedy heuristics, and compares them with the selected beam search (mean over 5 seeds) and the exact optima.
 
 Output: experiments/tables/calibration.txt
 """
@@ -25,7 +25,7 @@ def implied_values():
 
 
 def main():
-    beam = load("beam_lbtr/beam_lbtr_quadratic.csv")
+    beam = load("beam/beam_quadratic.csv")
     opt = {(r["colors"], int(r["size"]), r["index"]): o for inst, o in optima().items()
            for r in [instance_fields(inst)] if r["dataset"] == "quadratic_buffer"}
     imp = implied_values()
