@@ -2,7 +2,7 @@
 
 Chronological notes of the pilot (November 2026), translated from the original log.
 
-**The numbers below are those of the pilot.** After the pilot, two issues in the duplicate detection of the beam
+**The numbers below are those of the pilot, except in the section "Formal experiments".** After the pilot, two issues in the duplicate detection of the beam
 search were fixed (states that differed only in the current exclusive run were not merged, and among duplicates the
 first one generated was kept instead of the cheapest), ties were made independent of the standard library, and every
 experiment that runs on a workstation was rerun with the final code. Current values are in `experiments/tables/`.
@@ -210,14 +210,72 @@ total order (seeded hash of the state key, then the key). The unused lane permut
 On 6 validation instances × 3 seeds (30 s), the port and the original give the same total (470). Its parameters are
 calibrated on the validation set like the other methods (`lns.sh`).
 
-## Pending after the pilot (2026-11-26)
+## Formal experiments (2026-11-26/27; code `experiments-v2`)
+
+**Protocol.** Every parameter is selected on a validation set of 790 instances generated like the benchmark and
+disjoint from it (`instances/validation/`), with the rule "lowest total cost"; preliminary scans first set the range
+and spacing of each grid, and a range is extended when its best value falls on the edge. CPU time, with every time
+limit covering the whole run; 5 seeds; code frozen with a git tag and its hash logged by every job. Calibrations whose
+results depend on time run PINNED (one process per core, all configurations under the same conditions); reported times
+follow the timing protocol (one process per machine).
+
+**Beam search calibration** (`beam_tuning.sh`, `experiments/tables/selection.txt`): bound (none, lb, frag) × weight w
+of the transitions inside the lanes × tie-break (6 deterministic rules, random with 5 seeds as one rule), width 1k on
+the 790 instances and 10k on the 170 of the main set; 316,800 runs. The first grid (w ∈ {0, 0.001, 0.1, 0.3, 1}) had
+its best at 0.3 with distant neighbors, so it was refined (w ∈ {0.15, 0.2, 0.4, 0.5, 0.7}). Selected: **frag,
+w = 0.4, random tie-break** (total 30,958.8; w = 0.3 +0.8 %, w = 0.5 +0.6 %, w = 0.001 +5.8 %). w = 0.4 is the best
+weight of every bound at both widths. With w below ~0.01 the weight only breaks ties (costs and bounds are integers);
+w = 0.4 trades color changes now for more homogeneous lanes. The time per node of the configurations of the grid
+differs by less than ~10 % (width 10k: 37.5–43.8 s per instance under load), an order of magnitude less than what
+would change the selection (tripling the width gains ~1 %).
+
+**SA:** not calibrated. Its best preliminary configuration (60 s) totals 5,662 on the main validation set against
+5,398.6 for the selected beam search with width 10k (~40 s), and its parameters move the cost by less than 1 %.
+Before the weight was calibrated, the SA and the beam search with width 10k were tied (5,662 vs 5,649). Discarded.
+
+**LNS** (`lns.sh`): preliminary scan of 12 configurations (60 s, seed 1, main validation set): none beats the beam
+search with width 10k (5,393 with seed 1); the best (start width 3k) gives 5,416 (+0.4 %). Its repair guide weighs the
+transitions inside the lanes, which compensated for the uncalibrated weight of the pilot beam search. Final
+experiment: the LNS starting from the beam search with width 10k and the CPU time of the beam search with width 30k on
+the same instance and seed (mean 125 s), seeds 1–5: beam 30k 5,339.6, LNS 5,353.2 (+0.25 %; the beam search wins
+with every seed; the LNS wins on 4 of 17 groups, all large buffers). Discarded; report to the team in Claude Docs.
+
+**Benchmark** (`run_all.sh costs|timed|final`, 27,490 runs, 0 invalid; tables in `experiments/tables/`):
+
+| | main set | initially filled | imbalanced exp. | imbalanced lin. | rectangular |
+|---|---|---|---|---|---|
+| best of the paper, 5 min | 711.2 | 957.0 | 693.8 | 687.6 | 338.2 |
+| beam 1k (2.4 s) | 556.3 | | | | |
+| beam 10k (31.7 s) | **537.5** | **711.0** | **497.5** | **503.1** | **221.2** |
+
+Sums of group means, mean over 5 seeds (range over seeds at 10k on the main set: 536.7–538.1); times of the main set
+with the timing protocol. Against the best of the paper with 10 h (672.8): −20.1 %. The beam search wins on every group
+of every set and on all 170 instances of the main set against RL, greedy and Gurobi.
+
+- Ablation (main set, width 10k, vs selected): no bound +1.8 %, remaining-colors bound +0.5 %, w = 0 +18.2 %,
+  w = 0.001 (pilot) +4.4 %. Epping's DP (bound, window 6): 683.9 in 21.8 s; best of its 6 configurations per instance
+  650.0 in 126 s.
+- Tie-break on the benchmark: random beats the best deterministic rule (width 1k, four sets: 25,529 vs 26,074).
+- Optimality: 2×2 optimal in every run; 3×3 of the main set (pilot optima) gap 2.5 % (10 colors) and 3.3 % (15
+  colors) with width 10k, optimal in 19 of 100 runs (w = 0.001: 3.8 % and 4.8 %, none).
+- Decoder completeness (2×2): A 7/30, B 16/30, C 12/30 optimal.
+- A quick check (`experiments/quick_check/`, not reported) gave the same effect of w on the benchmark as on validation.
+
+Running: quality/time curve of w = 0.4 and w = 0.001 (widths 100–30k, main set, 5 seeds, PINNED;
+`beam.sh curve`) and the preliminary scan of the cap penalty of the flow experiment (`flow.sh prelim`).
+
+## Pending (updated 2026-11-27)
 
 - **Rerun every A* 3×3 run with the final code and the timing protocol** (one process per machine, CPU time), on the
   main set and the other sets, so that the reported optima, states and times come from the same code and conditions
   as the rest. The pilot runs used other machines and the pilot code; their optima are valid, but the rerun keeps the
   methodology uniform. Up to ~1.3e9 states and more than 100 GB for 15 colors: every pilot run finished with a limit
   of 160 GB per process, so a machine with ~190 GB, used by one process at a time, is enough. About a day of
-  computation. Not urgent.
+  computation. Run last, after every other experiment (it cannot be interrupted); the upper bounds now come from the
+  selected beam search (`beam/*.csv`).
 - With that rerun, `exact.sh` must also cover the 5-color 3×3 instances of the main set (their pilot optima came from
   the exact solver, which the script only runs on 2×2), and the 40 A* results of the other sets lost in the pilot
   (rerun afterwards, all solved) are replaced by the new runs.
+- Flow experiment: calibrate the cap penalty on the validation set (one value for every cap, unless the preliminary
+  scan shows very different best values), then `flow.sh benchmark`.
+- Optional: report the number of generated states per run (a machine-independent measure of effort).
