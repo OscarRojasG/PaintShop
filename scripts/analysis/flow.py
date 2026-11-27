@@ -1,60 +1,55 @@
 """Flow continuity (secondary metric of Stappert et al., Sec. 6.6): longest exclusive run of stores or retrievals in
-the beam search solutions, and the cost of capping it.
+the solutions of the selected beam search, and the cost of capping it (exact feasibility pruning, flow.sh). Means over
+the 5 seeds of the random tie-break.
 
 Outputs: experiments/tables/flow_max_run.txt, experiments/tables/flow_run_cap.txt
 """
 import statistics as st
-from collections import Counter, defaultdict
+from collections import defaultdict
 
-from common import Report, load
+from common import MAIN_GROUPS, Report, label, load
 
-DATASETS = ("initially_filled_buffer", "quadratic_buffer")
+DATASETS = ("quadratic_buffer", "initially_filled_buffer")
+CAPS = (0, 20, 10, 5)
 
 
-def max_run_table():
-    D = defaultdict(list)
-    for r in load("flow/beam_lbtr_b1000.csv"):
-        assert r["valid"] == "1"
-        D[(r["dataset"], int(r["size"]))].append(int(r["max_run"]))
+def main():
+    rows = load("flow/beam_run_cap.csv")
+    assert all(r["valid"] == "1" for r in rows), "invalid solutions"
+    cost, run = defaultdict(list), defaultdict(list)  # (dataset, beta, K, group) -> values over instances and seeds
+    for r in rows:
+        k = (r["dataset"], int(r["beta"]), int(r["run_cap"]), (r["colors"], int(r["size"])))
+        cost[k].append(int(r["cost"]))
+        run[k].append(int(r["max_run"]))
+        assert int(r["run_cap"]) == 0 or int(r["max_run"]) <= int(r["run_cap"]), r["instance"]
+
     out = Report("flow_max_run.txt")
-    out("Longest exclusive run of stores or retrievals (beam beta=1000), by buffer size:")
+    out("Longest exclusive run of stores or retrievals without a cap (mean over instances and seeds), by group:")
     for ds in DATASETS:
-        out(ds)
-        for b in range(2, 9):
-            v = D[(ds, b)]
-            if v:
-                out(f"  {b}x{b} (cap {b * b:2d}): mean {st.mean(v):5.1f}  median {st.median(v):4.1f}  "
-                    f"max {max(v):3d}  (n={len(v)})")
+        out()
+        out(f"== {ds} ==   group (capacity): width 1k / width 10k")
+        for g in MAIN_GROUPS:
+            out(f"  {label(g):8s} ({g[1] * g[1]:2d}): " + " / ".join(f"{st.mean(run[(ds, b, 0, g)]):5.1f}"
+                                                                    for b in (1000, 10000)))
     out.save()
 
-
-def run_cap_table():
-    D, X, fail = defaultdict(dict), defaultdict(dict), Counter()
-    for r in load("flow/beam_lbtr_b1000_run_cap.csv"):
-        K = int(r["run_cap"])
-        if r["valid"] != "1":
-            fail[(r["dataset"], K)] += 1
-            continue
-        D[(r["dataset"], r["colors"], int(r["size"]), K)][r["index"]] = int(r["cost"])
-        X[(r["dataset"], int(r["size"]), K)][(r["colors"], r["index"])] = int(r["max_run"])
     out = Report("flow_run_cap.txt")
-    out(f"Failures (no feasible solution with the cap): {dict(fail)}")
-    for ds in ("quadratic_buffer", "initially_filled_buffer"):
-        out()
-        out(f"== {ds}: mean color changes (beta=1000) by cap K on the exclusive run ==")
-        out("group     K=inf    K=20    K=10     K=5   | mean longest run with K=inf")
-        for C in (5, 10, 15):
-            for B in range(2, 9):
-                row = []
-                for K in (0, 20, 10, 5):
-                    v = D.get((ds, C, B, K), {})
-                    row.append(f"{st.mean(v.values()):6.1f}" if len(v) >= 10 else "   -  ")
-                if any(x.strip() != "-" for x in row):
-                    mx = [x for (c, k), x in X.get((ds, B, 0), {}).items() if c == C]
-                    out(f"{C}_{B}x{B}   " + "  ".join(row) + f"   | {st.mean(mx) if mx else float('nan'):5.1f}")
+    out("Mean color changes by cap K on the exclusive run (K = inf: no cap); sums of the group means.")
+    for ds in DATASETS:
+        for b in (1000, 10000):
+            out()
+            out(f"== {ds}, width {b // 1000}k ==")
+            out("group      " + "".join(f"{'K=' + (str(K) if K else 'inf'):>9s}" for K in CAPS))
+            tot = defaultdict(float)
+            for g in MAIN_GROUPS:
+                v = [st.mean(cost[(ds, b, K, g)]) for K in CAPS]
+                for K, x in zip(CAPS, v):
+                    tot[K] += x
+                out(f"{label(g):10s} " + "".join(f"{x:9.1f}" for x in v))
+            out("SUM        " + "".join(f"{tot[K]:9.1f}" for K in CAPS))
+            out("vs K=inf   " + "".join(f"{100 * (tot[K] / tot[0] - 1):+8.1f}%" for K in CAPS))
     out.save()
 
 
 if __name__ == "__main__":
-    max_run_table()
-    run_cap_table()
+    main()

@@ -68,12 +68,6 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
         if (h == "frag" || h == "fragtr") lb = fragmentation_bound(I, suffix, s);
         else if (h != "none") lb = remaining_colors_bound(I, suffix, s);
         double v = s.cost + lb;
-        if (S.run_cap > 0) {
-            // With a run cap: penalize occupancy that could not drop to the cap before the input is exhausted.
-            int f = S.fill(s);
-            int excess = f - S.run_cap - (I.N - s.u);
-            if (excess > 0) v += p_.cap_penalty * excess;
-        }
         v += w_tr * tr;
         return v;
     };
@@ -252,8 +246,6 @@ Result BeamSearchSolver::solve(const Instance& I) {
     std::snprintf(w_buf, sizeof w_buf, "%g", w_tr);
     r.add("tr_weight", std::string(w_buf));
     r.add("run_cap", p_.run_cap);
-    std::snprintf(w_buf, sizeof w_buf, "%g", p_.cap_penalty);
-    r.add("cap_penalty", std::string(w_buf));
     r.add("tie_break", p_.tie_break);
     r.add("cost", bestc);
     r.add("valid", valid);

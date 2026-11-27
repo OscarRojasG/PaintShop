@@ -261,8 +261,21 @@ of every set and on all 170 instances of the main set against RL, greedy and Gur
 - Decoder completeness (2×2): A 7/30, B 16/30, C 12/30 optimal.
 - A quick check (`experiments/quick_check/`, not reported) gave the same effect of w on the benchmark as on validation.
 
-Running: quality/time curve of w = 0.4 and w = 0.001 (widths 100–30k, main set, 5 seeds, PINNED;
-`beam.sh curve`) and the preliminary scan of the cap penalty of the flow experiment (`flow.sh prelim`).
+**Quality/time curve** (`beam.sh curve`, main set, widths 100–30k, 5 seeds, PINNED: times ~8 % above the protocol;
+`experiments/figures/quality_time.png`): w = 0.4 dominates w = 0.001 at every time. Width 300 with w = 0.4 (571.5,
+0.7 s) matches width 3k with w = 0.001 (571.6, 9.7 s); width 3k with w = 0.4 (546.3, 10.5 s) beats width 30k with
+w = 0.001 (554.5, 112 s). Width 100 (590.7, ~0.2 s) already beats the best of the paper with 10 h (672.8) and Epping
+(683.9, 21.8 s), on every instance (vs Epping: 169 better, 1 tie).
+
+**Run cap (flow experiment).** The pilot guided the search with a penalty on f − K − m (f = cars in the buffer,
+m = cars still to come) and only checked feasibility once the input was exhausted. On the validation set (width 1k,
+seed 1) a low penalty made the beam search end with no complete state (K = 5: 86 of 340 runs with penalty 0) and a
+high one degraded the cost, with a best value that depended on K. The exact condition: the f + m retrievals still
+needed are split by the m remaining stores into m + 1 runs of at most K, the first one of at most K − r when the
+current run is a retrieval run of length r, so a state can be completed iff f ≤ K − r + m (K − 1). Pruning with it at
+every state (`experiments-v3`) removes the penalty: no failures for any K, and costs equal or lower than the best
+penalty of each cap (K = 20: 13,103 = 13,103; K = 10: 13,170 vs 13,251; K = 5: 13,701 vs 13,928). Runs without a cap
+are unchanged (340/340 identical; regression test passes).
 
 ## Pending (updated 2026-11-27)
 
@@ -276,6 +289,5 @@ Running: quality/time curve of w = 0.4 and w = 0.001 (widths 100–30k, main set
 - With that rerun, `exact.sh` must also cover the 5-color 3×3 instances of the main set (their pilot optima came from
   the exact solver, which the script only runs on 2×2), and the 40 A* results of the other sets lost in the pilot
   (rerun afterwards, all solved) are replaced by the new runs.
-- Flow experiment: calibrate the cap penalty on the validation set (one value for every cap, unless the preliminary
-  scan shows very different best values), then `flow.sh benchmark`.
+- Flow experiment on the benchmark (`flow.sh`).
 - Optional: report the number of generated states per run (a machine-independent measure of effort).

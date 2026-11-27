@@ -32,10 +32,17 @@ bool Simulator::can_retrieve(const State& s) const { return !(run_cap > 0 && s.l
 bool Simulator::can_store(const State& s) const { return !(run_cap > 0 && s.last == 'S' && s.run >= run_cap); }
 
 bool Simulator::viable(const State& s) const {
-    if (run_cap <= 0 || s.u < I.N) return true;
-    int f = 0;
-    for (auto& d : s.lane) f += d.size();
-    return f + (s.last == 'R' ? s.run : 0) <= run_cap || f == 0;
+    // With a run cap K, the f cars in the buffer and the m cars still to come need f + m retrievals. The m stores split
+    // them into m + 1 runs of at most K retrievals each, the first one of at most K - r if the current run is a
+    // retrieval run of length r. So the state can be completed iff f + m <= (K - r) + m K, i.e. f <= K - r + m (K - 1).
+    // (Retrievals are always possible while f > 0, a full buffer only forces retrievals, and forced greedy retrievals
+    // keep the condition: they lower both sides by one.)
+    if (run_cap <= 0) return true;
+    int f = fill(s);
+    if (f == 0) return true;
+    long long m = I.N - s.u;
+    int r = s.last == 'R' ? s.run : 0;
+    return f <= run_cap - r + m * (run_cap - 1);
 }
 
 void Simulator::retrieve(State& s, int i) const {
