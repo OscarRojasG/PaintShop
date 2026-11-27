@@ -246,7 +246,7 @@ with every seed; the LNS wins on 4 of 17 groups, all large buffers). Discarded; 
 |---|---|---|---|---|---|
 | best of the paper, 5 min | 711.2 | 957.0 | 693.8 | 687.6 | 338.2 |
 | beam 1k (2.4 s) | 556.3 | | | | |
-| beam 10k (31.7 s) | **537.5** | **711.0** | **497.5** | **503.1** | **221.2** |
+| beam 10k (31.7 s) | **537.5** | **708.8** | **491.7** | **503.1** | **221.2** |
 
 Sums of group means, mean over 5 seeds (range over seeds at 10k on the main set: 536.7–538.1); times of the main set
 with the timing protocol. Against the best of the paper with 10 h (672.8): −20.1 %. The beam search wins on every group
