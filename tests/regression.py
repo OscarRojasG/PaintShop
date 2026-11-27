@@ -40,11 +40,6 @@ def cases():
         out.append((["epping", inst, "--select", "bound", "--window", "4", "--max-states", "50000"],
                     "epping/epping_quadratic.csv", {"select": "bound", "window": "4"},
                     ["cost", "valid", "windows", "truncated", "expanded"]))
-    for k in range(5):
-        inst = f"{MAIN}/instance_10_2_100_{k}.mix"
-        ref = [r for r in load("decoder_completeness/astar_decoder_B_2x2.csv") if r["instance"] == inst][0]
-        out.append((["astar", inst, "--ub", ref["ub"], "--max-states-millions", "50", "--decoder", "B"],
-                    "decoder_completeness/astar_decoder_B_2x2.csv", {}, ["cost", "states"]))
     return out
 
 

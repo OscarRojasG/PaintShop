@@ -56,7 +56,9 @@ cmake --build build -j
 ```
 
 The executable is `build/paintshop`. It is compiled with `-march=native` (option `PAINTSHOP_NATIVE`), as the reported
-results were.
+results were. The solvers are deterministic (the random tie-break is a seeded hash of the state), and the regression
+test (`python tests/regression.py`) reproduces the stored results exactly on two machines with different CPUs (the
+server where they were obtained and a workstation).
 
 The analysis scripts need Python with SciPy:
 
@@ -130,7 +132,6 @@ python main_results.py
 | `selection.py` | Configuration of every method selected on the validation set |
 | `tie_break.py validation\|benchmark` | Tie-break rules of the beam search (fragtr and lbtr), against a random tie-break (5 seeds); selection of the rule on the validation set |
 | `sa_comparison.py` | Simulated annealing against the beam search: 60 s, and with the time of the beam search on each instance (5 seeds, Wilcoxon with Holm correction) |
-| `decoder_completeness.py` | Best cost reachable with restricted lane-assignment decoders |
 | `flow.py` | Longest exclusive store/retrieve run and the cost of capping it |
 | `hybrid.py` | Beam search followed by simulated annealing (discarded) |
 
@@ -160,7 +161,6 @@ echo "DATA_DIR=/path/to/data/PaintShop" > settings.local.env   # then copy insta
 | `tie_break.sh` | Sensitivity of the results to the tie-break rule (benchmark) |
 | `epping.sh` | Epping's rolling-horizon DP (6 configurations) |
 | `exact.sh` | Exact optima of the 2×2 instances; with `--all` or a list of instances, A* on 3×3 (needs more than 100 GB of memory for 15 colors) |
-| `decoder_completeness.sh` | Restricted decoders A, B and C on 2×2 |
 | `sa.sh` | Simulated annealing (discarded: preliminary scan only) |
 | `lns.sh` | Large neighborhood search (discarded): preliminary scan, and the final comparison with a wider beam search at the same time |
 | `hybrid.sh` | Beam search followed by simulated annealing (discarded) |

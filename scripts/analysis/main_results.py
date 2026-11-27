@@ -12,11 +12,6 @@ from common import MAIN_GROUPS, Report, label, load
 from paper_data import TABLE_F2_RL
 
 
-def rounded(x):
-    # The reported table used the calibration values rounded to 0.1 (as printed in calibration.txt).
-    return float(f"{x:.1f}")
-
-
 def main():
     beam = load("beam/beam_quadratic.csv")
     assert all(r["valid"] == "1" for r in beam)
@@ -34,8 +29,8 @@ def main():
     out("group    | best_paper5m  RL5m  best_10h |  BS1k   t1k  |  BS10k   t10k")
     s = defaultdict(float)
     for j, g in enumerate(MAIN_GROUPS):
-        best5 = (rounded(imp[g]["best_greedy"]) + rounded(imp[g]["best_fill"])) / 2
-        rl = rounded(imp[g]["rl"])
+        best5 = (imp[g]["best_greedy"] + imp[g]["best_fill"]) / 2
+        rl = imp[g]["rl"]
         best10 = rl / (1 + TABLE_F2_RL[j] / 100)
         b1, b10 = mean(g, "1000"), mean(g, "10000")
         t1, t10 = mean(g, "1000", "time", float), mean(g, "10000", "time", float)
