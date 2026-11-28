@@ -13,13 +13,20 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "scripts", "analysis"))
-from common import MAIN_GROUPS, load  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import settings  # noqa: E402
 
 BIN = os.path.join(ROOT, "build", "paintshop")
 DATA = str(settings.DATA_DIR)  # instance paths are relative to DATA_DIR
 MAIN = "instances/stappert2026/quadratic_buffer"
+# The 17 groups of the main set (colors, lanes = lane capacity).
+MAIN_GROUPS = [(5, 2), (5, 3), (5, 4)] + [(10, b) for b in range(2, 9)] + [(15, b) for b in range(2, 9)]
+
+
+def load(rel, **filters):
+    """Rows of a result file (relative to the experiments directory) whose columns equal the given filters."""
+    with open(os.path.join(settings.EXPERIMENTS_DIR, rel), newline="") as f:
+        return [r for r in csv.DictReader(f) if all(r.get(k) == str(v) for k, v in filters.items())]
 
 
 def first_of_each_group():

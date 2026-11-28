@@ -9,7 +9,7 @@
 #        ranges and spacing come from `prelim`) on the 170 validation instances of the main set, 60 s, seed 1 (one
 #        run per instance on many instances rather than several seeds on a few: for a fixed number of runs it
 #        estimates the expected cost best; Birattari, 2004). Selection
-#        (scripts/analysis/selection.py): the configuration with the lowest total cost; it becomes the configuration
+#        (notebooks/validation.ipynb): the configuration with the lowest total cost; it becomes the configuration
 #        below. If the best value of a parameter falls on the edge of its range, the range is extended by one value
 #        in that direction until it is inside.
 #        The configurations only need to be compared under the same conditions, so the calibration runs PINNED
@@ -24,7 +24,7 @@
 source "$(dirname "$0")/common.sh"
 export TIMING=1
 
-# Configuration selected on the validation set (experiments/tables/selection.txt).
+# Configuration selected on the validation set (notebooks/validation.ipynb).
 T0=0.5
 TF=0.01
 WIDTH=10

@@ -1,13 +1,13 @@
 # Experiments
 
 Raw results: one CSV file per experiment and instance set, one row per run, in the output format of
-`build/paintshop` (`instance,solver,<columns of the solver>`; see `build/paintshop header <solver>`). Tables generated
-from them by `scripts/analysis/` are in `tables/`.
+`build/paintshop` (`instance,solver,<columns of the solver>`; see `build/paintshop header <solver>`). Tables and figures are
+generated from them by the notebooks in `notebooks/`.
 
 Every file except `exact/astar_3x3.csv` and `literature/` was produced by `scripts/experiments/run_all.sh` with the
 code of this commit, on the nodes of a computing cluster (2 × Intel Xeon Gold 6148, GCC 9.4), with the timing
 protocol of `run_jobs.sh` (TIMING=1) for every experiment whose times are reported or that depends on time. **Every configuration was chosen on the validation set**
-(`instances/validation/`, files `*/validation_*.csv`, selection in `tables/selection.txt`) with rules fixed before
+(`instances/validation/`, files `*/validation_*.csv`, selection in `notebooks/validation.ipynb`) with rules fixed before
 running; the benchmark was used only to report. The results of the pilot, before the fixes to the duplicate
 detection of the beam search, are in the git tag `pilot`.
 

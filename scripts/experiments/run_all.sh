@@ -5,7 +5,7 @@
 #
 # Usage: scripts/experiments/run_all.sh select|costs|timed
 #   select: calibration on the validation set (beam search: bound x transition weight x tie-break; Epping's DP).
-#           Then run `python scripts/analysis/selection.py` and set the selected beam search in $BEAM (common.sh).
+#           Then run `notebooks/validation.ipynb` and set the selected beam search in $BEAM (common.sh).
 #   costs:  experiments on the benchmark whose times are not reported (parallel).
 #   timed:  experiments on the benchmark whose times are reported (timing protocol, one process per machine).
 # With SHARD=k/n, `costs` and `timed` can be split across machines (merge the parts with merge_shards.sh).

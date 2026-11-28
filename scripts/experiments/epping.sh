@@ -3,7 +3,7 @@
 #
 # Usage: scripts/experiments/epping.sh validation|benchmark|benchmark-other
 #   validation: the 6 configurations on the four sets of the validation set. Rule fixed before running: the
-#               configuration with the lowest total cost is the one reported (scripts/analysis/selection.py).
+#               configuration with the lowest total cost is the one reported (notebooks/validation.ipynb).
 #   benchmark:  the 6 configurations on the main set of the benchmark (the selected one is reported; the best of
 #               the 6 per instance is reported as an oracle), with the timing protocol (TIMING=1, see run_jobs.sh).
 #   benchmark-other: the same on the other three sets.

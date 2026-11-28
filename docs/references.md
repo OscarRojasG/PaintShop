@@ -11,7 +11,7 @@ The PDFs of the papers are not distributed with the repository.
 - **Lutz, Stappert et al. (2025).** Integrating human knowledge through action masking in reinforcement learning for
   operations research. *Computers & Industrial Engineering*. Replication package:
   [doi:10.6084/m9.figshare.33098051](https://doi.org/10.6084/m9.figshare.33098051) (per-instance results used in
-  `scripts/analysis/literature_comparison.py`).
+  `notebooks/benchmark.ipynb`).
 - **Epping (2004).** *Color sequencing*. PhD thesis, BTU Cottbus. Chapter 7: exact DP for the flexible variant (state,
   duplicate detection, lane symmetry, forced greedy retrievals, fragmentation bound, MSA upper bound). Chapter 8:
   rolling-horizon truncated DP (adapted in `src/solvers/epping.cpp`).
