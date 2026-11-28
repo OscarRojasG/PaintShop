@@ -310,8 +310,11 @@ the most sensitive); no capped run exceeds its cap; without a cap the longest ru
   the exact solver, which the script only runs on 2×2), and the 40 A* results of the other sets lost in the pilot
   (rerun afterwards, all solved) are replaced by the new runs.
 - Timed runs on the other sets (beam, small widths, exact 2×2, Epping), running.
-- Sensitivity of Epping's DP to M: (bound, 6) with M = 1M, costs only (not a calibration; it bounds the effect of the
-  truncation). Before the A* rerun.
+- Sensitivity of Epping's DP to M (before the A* rerun): bound × window {4, 6, 8} with M = 1M on the validation set
+  (costs, times, truncated runs). M is a budget (like the width of the beam search), not calibrated by cost. Rule fixed
+  before running: if the best of them improves on (bound, 6, M = 50k) by less than ~2 %, nothing changes; otherwise
+  Epping is reported with both budgets (window selected on the validation set for each), and only its benchmark runs
+  are repeated.
 - Grid with width 10k on the other three validation sets (`beam_tuning.sh tune-10k-other`), last, low priority.
 - Optional: report the number of generated states per run (a machine-independent measure of effort).
 - Before publishing the code: remove or mark as pilot the legacy guides (`lbtr`, `fragtr`), the SA, the LNS, the
