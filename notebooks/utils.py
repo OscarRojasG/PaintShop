@@ -135,7 +135,7 @@ def bold_min(s):
 
 def optima():
     """{instance path: optimal cost} from every exact run (0-1 search on 2x2, A* on 3x3)."""
-    opt = load("exact/exact_2x2.csv").set_index("instance")["cost"].to_dict()
+    opt = load("exact/exact_2x2.csv", "exact/exact_2x2_other_sets.csv").set_index("instance")["cost"].to_dict()
     a = load("exact/astar_3x3.csv", optimal=1)
     opt.update(a.set_index("instance")["cost"].to_dict())
     return opt
