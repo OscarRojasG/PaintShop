@@ -7,7 +7,7 @@
 #           w in {0, 1e-4, 1e-3, 1e-2, 1e-1, 1}, width 1k, tie-break random:1, on the 170 validation instances of the
 #           main set. Every w from 1e-4 to 0.1 gave the same result: costs and bounds are integers and there are at
 #           most 100 transitions, so a w below 0.01 only breaks ties between equal cost + bound (lexicographic order).
-#   tune:   grid bound (none, lb, frag) x w (0; 0.001, lexicographic; 0.1, 0.3, 1, weighted) x tie-break rule (six
+#   tune:   grid bound (none, lb, frag) x w (0; 0.001, lexicographic; 0.1, 0.3, 1, weighted) x tie-break rule (five
 #           deterministic rules and random:1-5; the random rule counts as one, with the mean over its seeds), with
 #           width 1k on the 790 validation instances (four sets) and width 10k on the 170 of the main set.
 #           Selection (notebooks/validation.ipynb): the configuration with the lowest total cost over both widths
@@ -20,7 +20,9 @@
 #           the selection as a check, so that both widths cover the four sets. Rule fixed before running: if the
 #           selection over all the runs is the same configuration, the complete grid is reported; otherwise the
 #           selection is not changed.
-# Costs only (no times are reported), so the runs are parallel.
+# Costs only (no times are reported), so the runs are parallel. The result files of tune and tune-ext also hold a
+# seventh tie-break rule, cost-low, removed afterwards: it is identical to progress (see the comparator in
+# src/solvers/beam_search.cpp) and the notebooks leave it out.
 source "$(dirname "$0")/common.sh"
 VALIDATION=instances/validation
 
@@ -38,7 +40,7 @@ tune | tune-ext | tune-10k-other)
     WEIGHTS=$([[ $1 == tune ]] && echo "0 0.001 0.1 0.3 1" || echo "0.15 0.2 0.4 0.5 0.7")
     [[ $1 == tune-10k-other ]] && WEIGHTS="0 0.001 0.1 0.15 0.2 0.3 0.4 0.5 0.7 1"
     SUFFIX=$([[ $1 == tune ]] && echo "" || echo "_ext")
-    RULES=(progress key generation fill cost-low cost-high random:1 random:2 random:3 random:4 random:5)
+    RULES=(progress key generation fill cost-high random:1 random:2 random:3 random:4 random:5)
     grid() {  # grid <width> <instances...>
         local b=$1
         shift

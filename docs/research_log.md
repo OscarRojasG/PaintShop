@@ -291,7 +291,8 @@ four validation sets: (bound, 6) again (bound 8: +1.6 %; every other configurati
 rectangular): none +1.8 / +1.0 / +1.9 / +2.6 %; lb +0.5 / −0.2 / +0.4 / +1.9 %; w = 0 +18.2 / +15.2 / +16.8 / +48.9 %;
 w = 0.001 +4.4 / +7.8 / +3.5 / +13.0 % (same pattern at 1k). Tie-break: the random rule is the best on every set and
 width (best deterministic rule +1.5 % in total at 10k, +2.1 % at 1k); `progress` and `cost-low` give identical results
-on every instance. Run cap at 10k: K = 20 +1.0 to +2.7 %, K = 10 +1.2 to +3.4 %, K = 5 +4.0 to +15.5 % (rectangular is
+on every instance (25,280 pairs): every state of a level has u + cost = level (a store costs nothing, a chosen
+retrieval always costs one change), so both orders coincide. `cost-low` was removed; the notebooks leave its runs out. Run cap at 10k: K = 20 +1.0 to +2.7 %, K = 10 +1.2 to +3.4 %, K = 5 +4.0 to +15.5 % (rectangular is
 the most sensitive); no capped run exceeds its cap; without a cap the longest run reaches 51-56. Quality/time curve
 (seed 1, PINNED): to match w = 0.001 at width 10k, w = 0.4 needs about 12x less time on the main set, 45x on filled,
 54x on rectangular and 3.4x on imbalanced. The analysis scripts and text tables were replaced by the two notebooks.

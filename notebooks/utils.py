@@ -52,6 +52,9 @@ def load(*relpaths, **filters):
     fields = pd.DataFrame([instance_fields(p) for p in df["instance"]], index=df.index)
     df = pd.concat([df, fields], axis=1)
     if "tie_break" in df:
+        # cost-low was removed: it is identical to progress (every state of a level of the beam search has
+        # u + cost = level, see the comparator in src/solvers/beam_search.cpp), so its runs are left out.
+        df = df[df["tie_break"] != "cost-low"]
         df["seed"] = df["tie_break"].str.extract(r"random:(\d+)", expand=False).fillna(0).astype(int)
         df["rule"] = df["tie_break"].str.replace(r":\d+$", "", regex=True)
     if "valid" in df:

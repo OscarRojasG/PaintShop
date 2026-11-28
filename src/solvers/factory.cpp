@@ -26,7 +26,7 @@ std::string solvers_usage() {
            "                   --beta N (1000)  --guide fragtr|frag|lbtr|lb|none (fragtr)\n"
            "                   --tr-weight W (default of the guide)\n"
            "                   --run-cap K (0 = unlimited)\n"
-           "                   --tie-break progress|key|generation|fill|cost-low|cost-high|random:<seed>\n"
+           "                   --tie-break progress|key|generation|fill|cost-high|random:<seed>\n"
            "                   --assignment-out FILE  --solution-out FILE  --stats-out FILE\n"
            "  lns            Large neighborhood search: beam search start, windows repaired by a narrow beam search\n"
            "                   start: --beta --guide --tr-weight --tie-break (as beam)\n"
@@ -69,7 +69,7 @@ BeamSearchParams beam_params(const Options& opt) {
     p.guide = opt.get_string("guide", p.guide);
     p.tr_weight = opt.get_double("tr-weight", p.tr_weight);
     p.tie_break = opt.get_string("tie-break", p.tie_break);
-    static const std::set<std::string> tie_breaks = {"progress", "key", "generation", "fill", "cost-low", "cost-high"};
+    static const std::set<std::string> tie_breaks = {"progress", "key", "generation", "fill", "cost-high"};
     if (!tie_breaks.count(p.tie_break) && p.tie_break.rfind("random:", 0) != 0)
         throw std::runtime_error("beam: unknown --tie-break " + p.tie_break);
     if (p.guide != "fragtr" && p.guide != "frag" && p.guide != "lbtr" && p.guide != "lb" && p.guide != "none")

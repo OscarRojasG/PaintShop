@@ -26,8 +26,8 @@ struct BeamSearchParams {
     // Maximum length of an exclusive run of stores or retrievals (0 = unlimited). States that can no longer be
     // completed within the cap are pruned with an exact test (Simulator::viable), so the search never fails.
     int run_cap = 0;
-    // Tie-break after the score: progress, key, generation, fill, cost-low, cost-high or random:<seed> (see the
-    // comparator in beam_search.cpp); selected on the validation set (scripts/analysis/selection.py).
+    // Tie-break after the score: progress, key, generation, fill, cost-high or random:<seed> (see the comparator in
+    // beam_search.cpp); selected on the validation set (notebooks/validation.ipynb).
     std::string tie_break = "progress";
     std::string assignment_out = "";  // if set, writes the lane of each stored car of the best solution
     std::string solution_out = "";    // if set, writes the best solution (see core/solution.hpp)
