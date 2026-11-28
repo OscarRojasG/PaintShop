@@ -44,7 +44,11 @@ struct Candidate {
 
 int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
     const std::string& h = p_.guide;
-    // Tie-break: "progress" | "key" | "generation" | "fill" | "cost-low" | "cost-high" | "random:<seed>".
+    // Tie-break: "progress" | "key" | "generation" | "fill" | "cost-high" | "random:<seed>".
+    // Every level is one decision, and every state of a level has u + cost = level: a store adds one car (u + 1) and
+    // costs nothing, the forced greedy retrievals cost nothing, and a chosen retrieval always changes the color (the
+    // greedy retrievals were applied before it; the first car also counts as a change). So "progress" (most cars
+    // stored first) is also "lowest cost first", and "cost-high" is "fewest cars stored first".
     const std::string& tb = p_.tie_break;
     const bool random_tb = tb.rfind("random:", 0) == 0;
     const uint64_t seed = random_tb ? std::stoull(tb.substr(7)) : 0;
@@ -81,7 +85,6 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
             int fa = S.fill(a.state), fb = S.fill(b.state);
             if (fa != fb) return fa < fb;
         }
-        if (tb == "cost-low" && a.state.cost != b.state.cost) return a.state.cost < b.state.cost;
         if (tb == "cost-high" && a.state.cost != b.state.cost) return a.state.cost > b.state.cost;
         if (random_tb && a.rank_hash != b.rank_hash) return a.rank_hash < b.rank_hash;
         return a.key < b.key;

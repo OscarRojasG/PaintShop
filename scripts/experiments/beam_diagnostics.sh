@@ -3,7 +3,7 @@
 # per-level ties at the cut of the beam and diversity of the kept states (--stats-out), to explain why the rules
 # differ. Writes diagnostics/<rule>/<instance>.csv and diagnostics/beam_fragtr_b1000.csv.
 source "$(dirname "$0")/common.sh"
-RULES=(progress key generation fill cost-low cost-high random:1 random:2 random:3 random:4 random:5)
+RULES=(progress key generation fill cost-high random:1 random:2 random:3 random:4 random:5)
 
 for t in "${RULES[@]}"; do
     d="$EXPERIMENTS_DIR/diagnostics/${t/:/_}"
