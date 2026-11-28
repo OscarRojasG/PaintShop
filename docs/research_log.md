@@ -310,11 +310,15 @@ the most sensitive); no capped run exceeds its cap; without a cap the longest ru
   the exact solver, which the script only runs on 2×2), and the 40 A* results of the other sets lost in the pilot
   (rerun afterwards, all solved) are replaced by the new runs.
 - Timed runs on the other sets (beam, small widths, exact 2×2, Epping), running.
-- Sensitivity of Epping's DP to M (before the A* rerun): bound × window {4, 6, 8} with M = 1M on the validation set
-  (costs, times, truncated runs). M is a budget (like the width of the beam search), not calibrated by cost. Rule fixed
-  before running: if the best of them improves on (bound, 6, M = 50k) by less than ~2 %, nothing changes; otherwise
-  Epping is reported with both budgets (window selected on the validation set for each), and only its benchmark runs
-  are repeated.
+- Budget of Epping's DP (M), revised 2026-11-28. A local probe (hardest validation instance, bound, window 8) gave
+  cost 42 -> 33 (-21 %) from M = 50k to 1M, with 20x the time, 4.5 GB, and 23 of 25 windows still truncated: the
+  cost-vs-M curve does not flatten in a reachable range, and the lowest-cost rule would always pick the largest M. So M
+  is not calibrated and the planned 2 % rule (M = 1M on validation) is replaced by: Epping (bound, 6) is added to the
+  quality/time figure, with six values of M chosen so that their mean CPU time on the main set matches the widths of
+  the beam search curve (100, 300, 1k, 3k, 10k, 30k: half-decade steps), on the four sets, under the conditions of
+  the curve (PINNED). The question becomes whether the beam search dominates Epping at every budget; the tables keep
+  M = 50k (the original design, and close to the time of width 10k). The values of M come from a local fit of time vs M
+  on 20 stratified validation instances (scaled to the server with the M = 50k runs); cost estimate before launching.
 - Grid with width 10k on the other three validation sets (`beam_tuning.sh tune-10k-other`), last, low priority.
 - Optional: report the number of generated states per run (a machine-independent measure of effort).
 - Before publishing the code: remove or mark as pilot the legacy guides (`lbtr`, `fragtr`), the SA, the LNS, the
