@@ -1,18 +1,34 @@
 #!/usr/bin/env bash
 # Rolling-horizon DP adapted from Epping (2004): both end-state rules, windows 4, 6 and 8, 50000 states per window.
 #
-# Usage: scripts/experiments/epping.sh validation|benchmark|benchmark-other
+# Usage: scripts/experiments/epping.sh validation|benchmark|benchmark-other|curve
 #   validation: the 6 configurations on the four sets of the validation set. Rule fixed before running: the
 #               configuration with the lowest total cost is the one reported (notebooks/validation.ipynb).
 #   benchmark:  the 6 configurations on the main set of the benchmark (the selected one is reported; the best of
 #               the 6 per instance is reported as an oracle), with the timing protocol (TIMING=1, see run_jobs.sh).
 #   benchmark-other: the same on the other three sets.
+#   curve:      quality/time curve of the selected configuration (bound, window 6) on the four sets, for the figure of
+#               the beam search curve (beam.sh curve): M is a budget, like the width of the beam search, so instead
+#               of choosing one value, Epping is run with the six values of M whose mean CPU time on the main set
+#               matches the widths of the beam search curve (100, 300, 1k, 3k, 10k, 30k). The values come from a fit
+#               of time vs M (M from 500 to 300k) on the 170 validation instances of the main set, under the same
+#               conditions (experiments/epping/validation_budget_fit.csv), interpolated in log-log scale and rounded.
+#               PINNED processes, like the beam search curve: the times can be compared with it, but they are not
+#               those of the timing protocol.
 source "$(dirname "$0")/common.sh"
 case "${1:-}" in
     validation) SET=(instances/validation); OUT=epping/validation_epping_all_sets.csv ;;
     benchmark) SET=("$MAIN"); OUT=epping/epping_quadratic.csv; export TIMING=1 ;;  # reported times
     benchmark-other) SET=("${OTHER_SETS[@]}"); OUT=epping/epping_other_sets.csv; export TIMING=1 ;;
-    *) echo "usage: $0 validation|benchmark|benchmark-other" >&2; exit 2 ;;
+    curve)
+        for f in $(instances "$MAIN" "${OTHER_SETS[@]}"); do
+            for m in 250 1500 6000 20000 75000 250000; do
+                echo "epping $f --select bound --window 6 --max-states $m"
+            done
+        done | TIMING=0 PINNED="${PINNED:-20}" TIMEOUT=30m run epping/quality_time_all_sets.csv
+        exit 0
+        ;;
+    *) echo "usage: $0 validation|benchmark|benchmark-other|curve" >&2; exit 2 ;;
 esac
 
 for f in $(instances "${SET[@]}"); do

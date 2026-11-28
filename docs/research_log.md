@@ -311,14 +311,15 @@ the most sensitive); no capped run exceeds its cap; without a cap the longest ru
   (rerun afterwards, all solved) are replaced by the new runs.
 - Timed runs on the other sets (beam, small widths, exact 2×2, Epping), running.
 - Budget of Epping's DP (M), revised 2026-11-28. A local probe (hardest validation instance, bound, window 8) gave
-  cost 42 -> 33 (-21 %) from M = 50k to 1M, with 20x the time, 4.5 GB, and 23 of 25 windows still truncated: the
-  cost-vs-M curve does not flatten in a reachable range, and the lowest-cost rule would always pick the largest M. So M
-  is not calibrated and the planned 2 % rule (M = 1M on validation) is replaced by: Epping (bound, 6) is added to the
-  quality/time figure, with six values of M chosen so that their mean CPU time on the main set matches the widths of
-  the beam search curve (100, 300, 1k, 3k, 10k, 30k: half-decade steps), on the four sets, under the conditions of
-  the curve (PINNED). The question becomes whether the beam search dominates Epping at every budget; the tables keep
-  M = 50k (the original design, and close to the time of width 10k). The values of M come from a local fit of time vs M
-  on 20 stratified validation instances (scaled to the server with the M = 50k runs); cost estimate before launching.
+  cost 42 -> 33 (-21 %) from M = 50k to 1M, with 20x the time and 4.5 GB. M is not calibrated (the lowest-cost rule
+  would always pick the largest M); the planned 2 % rule with M = 1M is replaced by a quality/time curve of Epping
+  (bound, 6) next to that of the beam search. Fit of time vs M on the 170 validation instances of the main set, under
+  the conditions of the curve (PINNED=20; `experiments/epping/validation_budget_fit.csv`), sum of group means:
+  M 500: 798.7 (0.24 s), 1.5k: 748.2 (0.71 s), 5k: 710.1 (2.5 s), 15k: 693.5 (7.8 s), 50k: 682.4 (25 s),
+  150k: 678.1 (72 s), 300k: 674.5 (138 s); the beam search on the same instances: 559.2 (width 1k, ~3 s), 539.9
+  (10k, ~38 s). From 50k to 300k only -1.2 % (the probe was an extreme case), below the 2 % rule: the tables keep
+  M = 50k. The values matching the widths 100 ... 30k in time (log-log interpolation, rounded): 250, 1.5k, 6k, 20k,
+  75k, 250k; `epping.sh curve` runs them on the four sets of the benchmark (~2-3 h on one node), after batch 2.
 - Grid with width 10k on the other three validation sets (`beam_tuning.sh tune-10k-other`), last, low priority.
 - Optional: report the number of generated states per run (a machine-independent measure of effort).
 - Before publishing the code: remove or mark as pilot the legacy guides (`lbtr`, `fragtr`), the SA, the LNS, the
