@@ -5,7 +5,7 @@ means are recovered as  best = mean_greedy / (1 + ARPD_greedy)  using our litera
 heuristics (greedy-paper solver), averaging the values implied by both greedies; other methods follow as
 best * (1 + ARPD_method).
 
-Order of every list: MAIN_GROUPS in common.py (5_2x2, 5_3x3, 5_4x4, 10_2x2 ... 10_8x8, 15_2x2 ... 15_8x8).
+Order of every list: MAIN_GROUPS in utils.py (5_2x2, 5_3x3, 5_4x4, 10_2x2 ... 10_8x8, 15_2x2 ... 15_8x8).
 """
 
 # Table F.1 (main set, 5 min): greedy, fill-rate greedy, RL with sampling (all masks), deterministic RL (all masks), SA.
@@ -57,3 +57,53 @@ EXPONENTIAL_FOLDER = "imbalanced_color_distributions/exponential-decay_0.8"
 LINEAR_FOLDER = {5: "imbalanced_color_distributions/linear-decay_0.08",
                  10: "imbalanced_color_distributions/linear-decay_0.02",
                  15: "imbalanced_color_distributions/linear-decay_0.008"}
+
+
+def implied_main():
+    """Group means of the paper on the main set implied by our reimplementation of their greedies (5 min: best of
+    each greedy and their mean, RL with sampling, deterministic RL, SA; 10 h: best including SA and Gurobi), as a
+    DataFrame indexed by group label."""
+    import pandas as pd
+    from utils import MAIN_GROUPS, label, load
+
+    gr = load("greedy/greedy_paper_quadratic.csv")
+    assert (gr["valid_greedy"] == 1).all() and (gr["valid_fill"] == 1).all()
+    m = gr.groupby(["colors", "size"])[["greedy", "greedy_fill"]].mean()
+    rows = {}
+    for j, (c, b) in enumerate(MAIN_GROUPS):
+        mg = m.loc[(c, str(b)), "greedy"] / (1 + TABLE_F1["greedy"][j] / 100)
+        mf = m.loc[(c, str(b)), "greedy_fill"] / (1 + TABLE_F1["fill"][j] / 100)
+        best = (mg + mf) / 2
+        rl = best * (1 + TABLE_F1["rl"][j] / 100)
+        rows[label(c, b)] = {"Best (greedy)": mg, "Best (fill-rate)": mf, "Best 5 min": best, "RL 5 min": rl,
+                             "RL det.": best * (1 + TABLE_F1["rl_det"][j] / 100),
+                             "SA 5 min": best * (1 + TABLE_F1["sa"][j] / 100),
+                             "Best 10 h": rl / (1 + TABLE_F2_RL[j] / 100)}
+    return pd.DataFrame(rows).T
+
+
+def implied_other():
+    """Group means of the paper (5 min) on the other sets implied by both greedies (best, RL, SA), as a DataFrame
+    with index (set, group label) and the columns of implied_main."""
+    import pandas as pd
+    from utils import MAIN_GROUPS, label, load
+
+    gr = load("greedy/greedy_paper_other_sets.csv")
+    assert (gr["valid_greedy"] == 1).all() and (gr["valid_fill"] == 1).all()
+    folder = gr["instance"].str.split("/").str[2:-1].str.join("/")
+    m = gr.assign(folder=folder).groupby(["folder", "colors", "size"])[["greedy", "greedy_fill"]].mean()
+    tables = [("Initially filled", lambda c: "initially_filled_buffer", MAIN_GROUPS,
+               OTHER_SETS["initially_filled_buffer"]),
+              ("Imbalanced (exponential)", lambda c: EXPONENTIAL_FOLDER, MAIN_GROUPS, OTHER_SETS["exponential"]),
+              ("Imbalanced (linear)", lambda c: LINEAR_FOLDER[c], MAIN_GROUPS, OTHER_SETS["linear"]),
+              ("Rectangular", lambda c: "rectangular_buffer", [(10, r) for r in RECTANGULAR_SIZES], RECTANGULAR)]
+    rows = {}
+    for name, fold, groups, tab in tables:
+        for j, (c, b) in enumerate(groups):
+            mg = m.loc[(fold(c), c, str(b)), "greedy"] / (1 + tab[0][j] / 100)
+            mf = m.loc[(fold(c), c, str(b)), "greedy_fill"] / (1 + tab[1][j] / 100)
+            best = (mg + mf) / 2
+            rows[(name, label(c, b))] = {"Best (greedy)": mg, "Best (fill-rate)": mf, "Best 5 min": best,
+                                         "RL 5 min": best * (1 + tab[2][j] / 100),
+                                         "SA 5 min": best * (1 + tab[3][j] / 100)}
+    return pd.DataFrame(rows).T

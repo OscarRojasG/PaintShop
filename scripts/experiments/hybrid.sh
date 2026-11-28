@@ -3,11 +3,11 @@
 #
 # Usage: scripts/experiments/hybrid.sh tune|run
 #   tune (validation set): 5 configurations (t0, decoder width) on one validation instance per group of the main set
-#        (17 instances). Rule fixed before running: the lowest total cost (scripts/analysis/selection.py).
+#        (17 instances). Rule fixed before running: the lowest total cost (notebooks/validation.ipynb).
 #   run  (benchmark, configuration below): main set.
 source "$(dirname "$0")/common.sh"
 
-# Configuration selected on the validation set (experiments/tables/selection.txt).
+# Configuration selected on the validation set (notebooks/validation.ipynb).
 T0=0.1
 WIDTH=30
 

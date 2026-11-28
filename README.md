@@ -36,10 +36,9 @@ src/            C++ sources
   main.cpp        command-line entry point
 instances/      benchmark instances (stappert2026/: the four sets of Stappert et al.) and a validation set with the
                 same structure (validation/), used only to choose the configuration of the methods
-experiments/    raw results of every experiment (one line per run) and the tables generated from them (tables/)
+experiments/    raw results of every experiment (one line per run) and the figures generated from them (figures/)
 scripts/
   experiments/    one script per experiment, writing to experiments/
-  analysis/       Python scripts that generate the tables in experiments/tables/ from the raw results
   utils/          maintenance scripts
 docs/           problem formulation, research log and references
 ```
@@ -60,7 +59,7 @@ results were. The solvers are deterministic (the random tie-break is a seeded ha
 test (`python tests/regression.py`) reproduces the stored results exactly on two machines with different CPUs (the
 server where they were obtained and a workstation).
 
-The analysis scripts need Python with SciPy:
+The analysis notebooks need Python with pandas, SciPy, matplotlib and Jupyter:
 
 ```bash
 python -m venv .venv
@@ -114,26 +113,18 @@ python scripts/utils/generate_instances.py --colors 10 --lanes 4 --capacity 4 --
 ### Tables
 
 The raw results of all the experiments are included in `experiments/` (one CSV file per experiment and instance set),
-so the tables can be regenerated directly:
+so the tables and figures can be regenerated directly from the notebooks in `notebooks/` (they are stored with their
+outputs; helpers in `notebooks/utils.py`, published values of the paper in `notebooks/paper_data.py`):
 
 ```bash
-cd scripts/analysis
-python main_results.py
+cd notebooks
+jupyter nbconvert --to notebook --execute --inplace validation.ipynb benchmark.ipynb
 ```
 
-| Script | Table (in `experiments/tables/`) |
+| Notebook | Contents |
 |---|---|
-| `calibration.py` | Absolute values of the paper (5 min) implied by its ARPD and our reimplementation of its greedy heuristics |
-| `main_results.py` | Beam search (lbtr and fragtr guides, widths 1k and 10k) against the best results of the paper at 5 min and 10 h, main set |
-| `other_sets.py` | Beam search on the other three sets, against the best results of the paper at 5 min |
-| `literature_comparison.py` | Per-instance comparison with the RL, greedy and Gurobi results published by the authors |
-| `optimality.py` | Gap of the beam search to the exact optima (2×2 and 3×3) |
-| `ablation.py` | Beam search guides (none / lbtr / fragtr) and Epping's DP |
-| `selection.py` | Configuration of every method selected on the validation set |
-| `tie_break.py validation\|benchmark` | Tie-break rules of the beam search (fragtr and lbtr), against a random tie-break (5 seeds); selection of the rule on the validation set |
-| `sa_comparison.py` | Simulated annealing against the beam search: 60 s, and with the time of the beam search on each instance (5 seeds, Wilcoxon with Holm correction) |
-| `flow.py` | Longest exclusive store/retrieve run and the cost of capping it |
-| `hybrid.py` | Beam search followed by simulated annealing (discarded) |
+| `validation.ipynb` | Selection of every configuration on the validation set: preliminary scan and grid of the beam search (bound, transition weight, tie-break), tie-break rules, Epping's DP |
+| `benchmark.ipynb` | Main results against the paper (5 min and 10 h), other sets, per-instance comparison with the published results, optimality gap, ablation of the guide and Epping's DP, tie-break rules, flow continuity (run cap), quality/time curve (`experiments/figures/quality_time.*`) |
 
 ### Experiments
 

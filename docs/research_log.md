@@ -5,7 +5,8 @@ Chronological notes of the pilot (November 2026), translated from the original l
 **The numbers below are those of the pilot, except in the section "Formal experiments".** After the pilot, two issues in the duplicate detection of the beam
 search were fixed (states that differed only in the current exclusive run were not merged, and among duplicates the
 first one generated was kept instead of the cheapest), ties were made independent of the standard library, and every
-experiment that runs on a workstation was rerun with the final code. Current values are in `experiments/tables/`.
+experiment that runs on a workstation was rerun with the final code. Current values are in the notebooks (`notebooks/`; the text tables of `experiments/tables/` cited
+below were replaced by them on 2026-11-27 and are in the git history).
 The pilot results and code are in the git tag `pilot` (raw results in `experiments/*/*.txt` there).
 
 ## Reference paper
@@ -284,6 +285,17 @@ SA) and the pilot fill-rate greedy (`greedy-fill`; the literal reimplementation 
 used). The implied values of the paper are no longer rounded to 0.1 (best at 10 h: 672.7 instead of 672.8). Reported
 widths stay 1k and 10k (a fast and a quality setting, both well under the 5 min of the paper).
 
+**Four sets (2026-11-27; `notebooks/benchmark.ipynb`, `notebooks/validation.ipynb`).** Epping's DP selected on the
+four validation sets: (bound, 6) again (bound 8: +1.6 %; every other configuration +3.5 % or more); with M = 50000,
+59-84 % of the runs truncate some window. Ablation at 10k (difference with frag, w = 0.4; main / filled / imbalanced /
+rectangular): none +1.8 / +1.0 / +1.9 / +2.6 %; lb +0.5 / −0.2 / +0.4 / +1.9 %; w = 0 +18.2 / +15.2 / +16.8 / +48.9 %;
+w = 0.001 +4.4 / +7.8 / +3.5 / +13.0 % (same pattern at 1k). Tie-break: the random rule is the best on every set and
+width (best deterministic rule +1.5 % in total at 10k, +2.1 % at 1k); `progress` and `cost-low` give identical results
+on every instance. Run cap at 10k: K = 20 +1.0 to +2.7 %, K = 10 +1.2 to +3.4 %, K = 5 +4.0 to +15.5 % (rectangular is
+the most sensitive); no capped run exceeds its cap; without a cap the longest run reaches 51-56. Quality/time curve
+(seed 1, PINNED): to match w = 0.001 at width 10k, w = 0.4 needs about 12x less time on the main set, 45x on filled,
+54x on rectangular and 3.4x on imbalanced. The analysis scripts and text tables were replaced by the two notebooks.
+
 ## Pending (updated 2026-11-27)
 
 - **Rerun every A* 3×3 run with the final code and the timing protocol** (one process per machine, CPU time), on the
@@ -296,7 +308,10 @@ widths stay 1k and 10k (a fast and a quality setting, both well under the 5 min 
 - With that rerun, `exact.sh` must also cover the 5-color 3×3 instances of the main set (their pilot optima came from
   the exact solver, which the script only runs on 2×2), and the 40 A* results of the other sets lost in the pilot
   (rerun afterwards, all solved) are replaced by the new runs.
-- Flow experiment on the benchmark (`flow.sh`).
+- Timed runs on the other sets (beam, small widths, exact 2×2, Epping), running.
+- Sensitivity of Epping's DP to M: (bound, 6) with M = 1M, costs only (not a calibration; it bounds the effect of the
+  truncation). Before the A* rerun.
+- Grid with width 10k on the other three validation sets (`beam_tuning.sh tune-10k-other`), last, low priority.
 - Optional: report the number of generated states per run (a machine-independent measure of effort).
 - Before publishing the code: remove or mark as pilot the legacy guides (`lbtr`, `fragtr`), the SA, the LNS, the
   hybrid, `greedy-fill` and the `--decoder` option of `astar`.

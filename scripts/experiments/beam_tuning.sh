@@ -10,7 +10,7 @@
 #   tune:   grid bound (none, lb, frag) x w (0; 0.001, lexicographic; 0.1, 0.3, 1, weighted) x tie-break rule (six
 #           deterministic rules and random:1-5; the random rule counts as one, with the mean over its seeds), with
 #           width 1k on the 790 validation instances (four sets) and width 10k on the 170 of the main set.
-#           Selection (scripts/analysis/selection.py): the configuration with the lowest total cost over both widths
+#           Selection (notebooks/validation.ipynb): the configuration with the lowest total cost over both widths
 #           becomes the proposed method; the best configuration of each bound is used by the ablation of the guide.
 #   tune-ext: the same grid with w in {0.15, 0.2, 0.4, 0.5, 0.7}: in `tune` the best w (0.3) was inside the range
 #           but its neighbors were far worse (+5 % at 0.1, +9 % at 1), so the range was refined around it. The
