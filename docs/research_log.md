@@ -318,3 +318,11 @@ the most sensitive); no capped run exceeds its cap; without a cap the longest ru
 - Optional: report the number of generated states per run (a machine-independent measure of effort).
 - Before publishing the code: remove or mark as pilot the legacy guides (`lbtr`, `fragtr`), the SA, the LNS, the
   hybrid, `greedy-fill` and the `--decoder` option of `astar`.
+
+### 2026-11-28 23:25 — Epping quality/time curve done
+
+`epping.sh curve` (PINNED 20, computo-05, experiments-v4): 4740 runs, no failures, 2 h 52 min. Mean times match the
+beam search widths they were fitted to (main set: 0.12/0.70/3.0/10.1/37.7/114 s vs 0.18/0.69/3.0/10.6/38.5/121 s).
+Main-set cost 836/740/707/691/678/674 for M = 250…250k: the curve flattens (−0.6 % from 75k to 250k), and Epping at
+250k (674) is still far above beam search at width 100 (592). Same picture on the other three sets. Added to the
+quality/time figure and tables in notebooks/benchmark.ipynb.
