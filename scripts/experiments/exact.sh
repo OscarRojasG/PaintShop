@@ -4,8 +4,9 @@
 #        instances of the other sets.
 #   3x3: A* with the fragmentation bound, using the best beam search cost as upper bound. It needs a lot of memory
 #        (up to ~1.3e9 states, more than 100 GB for 15 colors), so by default it only runs on the instances given as
-#        arguments; with --all it runs every 3x3 instance (main and other sets). The reported runs used
-#        MEMORY_KB=160000000 and --max-states-millions 100000 on a large-memory server.
+#        arguments; with --all it runs every 3x3 instance (main and other sets: 120). The reported runs:
+#        TIMING=1 MEMORY_KB=160000000 TIMEOUT=8h SHARD=k/2 (two machines with ~190 GB, one process each; about 13 h
+#        per shard), tag experiments-v4.
 #
 # Usage: scripts/experiments/exact.sh [--2x2-other | --all | instance.mix ...]
 source "$(dirname "$0")/common.sh"

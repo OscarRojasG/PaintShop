@@ -299,17 +299,11 @@ the most sensitive); no capped run exceeds its cap; without a cap the longest ru
 
 ## Pending (updated 2026-11-27)
 
-- **Rerun every A* 3×3 run with the final code and the timing protocol** (one process per machine, CPU time), on the
-  main set and the other sets, so that the reported optima, states and times come from the same code and conditions
-  as the rest. The pilot runs used other machines and the pilot code; their optima are valid, but the rerun keeps the
-  methodology uniform. Up to ~1.3e9 states and more than 100 GB for 15 colors: every pilot run finished with a limit
-  of 160 GB per process, so a machine with ~190 GB, used by one process at a time, is enough. About a day of
-  computation. Run last, after every other experiment (it cannot be interrupted); the upper bounds now come from the
-  selected beam search (`beam/*.csv`).
-- With that rerun, `exact.sh` must also cover the 5-color 3×3 instances of the main set (their pilot optima came from
-  the exact solver, which the script only runs on 2×2), and the 40 A* results of the other sets lost in the pilot
-  (rerun afterwards, all solved) are replaced by the new runs.
-- Timed runs on the other sets (beam, small widths, exact 2×2, Epping), running.
+- A* 3×3 rerun (every 3×3 instance of the four sets, 120 runs, including the 5-color ones of the main set), launched
+  2026-11-28 21:14 with the timing protocol, code experiments-v4: two shards (`SHARD=k/2`, one process per machine,
+  180 GB per job, MEMORY_KB=160000000, TIMEOUT=8h). The pilot results (`exact/astar_3x3.csv`) are kept as
+  `astar_3x3_pilot.csv` and replaced by the new runs.
+- Timed runs on the other sets (beam, small widths, exact 2×2, Epping): done 2026-11-28 20:30 (`notebooks/benchmark.ipynb`).
 - Budget of Epping's DP (M), revised 2026-11-28. A local probe (hardest validation instance, bound, window 8) gave
   cost 42 -> 33 (-21 %) from M = 50k to 1M, with 20x the time and 4.5 GB. M is not calibrated (the lowest-cost rule
   would always pick the largest M); the planned 2 % rule with M = 1M is replaced by a quality/time curve of Epping
