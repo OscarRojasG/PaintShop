@@ -334,3 +334,9 @@ M = 250 took 0.12 s on the main set vs 0.18 s for width 100, so M = 400 was run 
 control: identical costs, times ~6 % higher than in the curve run (0.132 vs 0.124 s). M = 400: 0.19 s on the main set
 (0.20–0.23 s on the others), main-set cost 810 (vs 836 with 250, 592 for beam search at width 100). The figure uses
 M = 400; epping.sh curve now lists 400.
+
+### 2026-11-28 23:47 — 10k grid on the other three validation sets launched
+
+`beam_tuning.sh tune-10k-other` (186,000 runs, ~2,400 CPU-hours estimated from the main-set 10k grid), experiments-v4,
+JOBS=20, split in 8 shards (SHARD=k/8, ~15 h each) because the QOS limits jobs to 24 h. Shard 1 on computo-03 (job
+23865); the rest as nodes free up, at most 3 jobs at once.
