@@ -14,7 +14,9 @@
 #               of time vs M (M from 500 to 300k) on the 170 validation instances of the main set, under the same
 #               conditions (experiments/epping/validation_budget_fit.csv), interpolated in log-log scale and rounded.
 #               PINNED processes, like the beam search curve: the times can be compared with it, but they are not
-#               those of the timing protocol.
+#               those of the timing protocol. The first value was 250 in the reported run, which ran faster than width
+#               100 (0.12 s vs 0.18 s on the main set); M = 400 was then run separately on the same node and binary
+#               (epping/quality_time_all_sets_m400.csv, with M = 250 repeated as a control) and replaces it.
 source "$(dirname "$0")/common.sh"
 case "${1:-}" in
     validation) SET=(instances/validation); OUT=epping/validation_epping_all_sets.csv ;;
@@ -22,7 +24,7 @@ case "${1:-}" in
     benchmark-other) SET=("${OTHER_SETS[@]}"); OUT=epping/epping_other_sets.csv; export TIMING=1 ;;
     curve)
         for f in $(instances "$MAIN" "${OTHER_SETS[@]}"); do
-            for m in 250 1500 6000 20000 75000 250000; do
+            for m in 400 1500 6000 20000 75000 250000; do
                 echo "epping $f --select bound --window 6 --max-states $m"
             done
         done | TIMING=0 PINNED="${PINNED:-20}" TIMEOUT=30m run epping/quality_time_all_sets.csv

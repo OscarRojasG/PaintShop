@@ -326,3 +326,11 @@ beam search widths they were fitted to (main set: 0.12/0.70/3.0/10.1/37.7/114 s 
 Main-set cost 836/740/707/691/678/674 for M = 250…250k: the curve flattens (−0.6 % from 75k to 250k), and Epping at
 250k (674) is still far above beam search at width 100 (592). Same picture on the other three sets. Added to the
 quality/time figure and tables in notebooks/benchmark.ipynb.
+
+### 2026-11-28 23:35 — Epping curve: M = 400 instead of 250
+
+M = 250 took 0.12 s on the main set vs 0.18 s for width 100, so M = 400 was run on the same node (computo-05), binary
+(experiments-v4) and settings, to a new file (epping/quality_time_all_sets_m400.csv), with M = 250 repeated as a
+control: identical costs, times ~6 % higher than in the curve run (0.132 vs 0.124 s). M = 400: 0.19 s on the main set
+(0.20–0.23 s on the others), main-set cost 810 (vs 836 with 250, 592 for beam search at width 100). The figure uses
+M = 400; epping.sh curve now lists 400.
