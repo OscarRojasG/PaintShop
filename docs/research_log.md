@@ -340,3 +340,15 @@ M = 400; epping.sh curve now lists 400.
 `beam_tuning.sh tune-10k-other` (186,000 runs, ~2,400 CPU-hours estimated from the main-set 10k grid), experiments-v4,
 JOBS=20, split in 8 shards (SHARD=k/8, ~15 h each) because the QOS limits jobs to 24 h. Shard 1 on computo-03 (job
 23865); the rest as nodes free up, at most 3 jobs at once.
+
+### 2026-11-29 16:36 — A* 3×3 done
+
+`exact.sh --all` (TIMING=1, 2 shards on computo-01/02, experiments-v4): 120 of 120 instances proven optimal, no
+failures; 17.5 h per shard, 32.8 CPU-hours in total, longest instance 1.5 h. The beam search upper bound was already the
+optimum on 91 of 120. Same optima as the pilot on its 70 instances, ~13 % faster. benchmark.ipynb re-executed: the
+optimality section now covers every 3×3 group. Gap of BS 10k on 3×3: 0.0–0.5 % with 5 colors, 1.7–2.5 % with 10, 1.9–3.3 %
+with 15.
+
+Grid 10k on the other sets: shard 1/8 done (11:54, 23,250 runs, 37 s per run); shards 2–8 paused by decision of the
+user. Partial check (one seed of random per configuration, two disjoint groups of configurations): frag, w = 0.4,
+random:4 is the best of its group on each of the three sets; the 10k ranking follows the 1k one.
