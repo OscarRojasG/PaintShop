@@ -359,3 +359,11 @@ Shards 2/8 and 3/8 (computo-01/02, 02:27–14:57, ~12.3 h each, no failures). Pa
 3/8 of the grid; random collapsed to the mean of the 2–3 seeds present): frag, w = 0.4, random is first of 82–83
 configurations in both groups of instances (310 each); second is lb, w = 0.4, random (+0.37 % and +0.53 %). Shards 4–8
 paused.
+
+### 2026-11-30 16:40 — A* on 2x2: one exact method for both sizes
+
+`exact.sh --all-2x2` (new mode, tag experiments-v5; TIMING=1, computo-09): A* with the fragmentation bound on the 120
+2x2 instances, 14 s in total (mean 0.04 s per instance vs 0.11 s for the 0-1 search). 120 of 120 proven optimal, the
+same optimum as the exact 0-1 search on every instance; the beam search upper bound was already optimal on all of them.
+The reported optima (notebooks/utils.py `optima()`) now come only from the A* (2x2 and 3x3); the 0-1 search is kept
+as a cross-check in benchmark.ipynb.
