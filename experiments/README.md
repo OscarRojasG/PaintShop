@@ -1,46 +1,39 @@
 # Experiments
 
 Raw results: one CSV file per experiment and instance set, one row per run, in the output format of
-`build/paintshop` (`instance,solver,<columns of the solver>`; see `build/paintshop header <solver>`). Tables and figures are
-generated from them by the notebooks in `notebooks/`.
+`build/paintshop` (`instance,solver,<columns of the solver>`; see `build/paintshop header <solver>`). Tables and figures
+are generated from them by the notebooks in `notebooks/` (`validation.ipynb`: selection of the configurations;
+`benchmark.ipynb`: reported results).
 
-Every file except `exact/astar_3x3.csv` and `literature/` was produced by `scripts/experiments/run_all.sh` with the
-code of this commit, on the nodes of a computing cluster (2 × Intel Xeon Gold 6148, GCC 9.4), with the timing
-protocol of `run_jobs.sh` (TIMING=1) for every experiment whose times are reported or that depends on time. **Every configuration was chosen on the validation set**
-(`instances/validation/`, files `*/validation_*.csv`, selection in `notebooks/validation.ipynb`) with rules fixed before
-running; the benchmark was used only to report. The results of the pilot, before the fixes to the duplicate
-detection of the beam search, are in the git tag `pilot`.
+Every file was produced by the scripts in `scripts/experiments/` on the nodes of a computing cluster (2 × Intel Xeon
+Gold 6148, GCC 9.4). Every job logs the git tag and hash of the code it ran (tags `experiments-v*`).
+Times are CPU time of the process: with the timing protocol of `run_jobs.sh` (TIMING=1, one process per machine) for
+every reported time, and with PINNED processes (20 per machine, each on its own core) for the quality/time curves.
+**Every configuration was chosen on the validation set** (`instances/validation/`, files `*/validation_*.csv`) with
+rules fixed before running; the benchmark was used only to report. The results of the pilot are in the git tag `pilot`.
 
 | File | Runs | Script |
 |---|---|---|
-| `greedy/greedy_paper_quadratic.csv` | greedy-paper, main set | `greedy.sh` |
-| `greedy/greedy_paper_other_sets.csv` | greedy-paper, other three sets | `greedy.sh` |
-| `greedy/greedy_fill_quadratic.csv` | greedy-fill (pilot heuristic), main set | `greedy.sh` |
-| `beam_lbtr/beam_lbtr_quadratic.csv` | beam, guide lbtr, β ∈ {100, 1k, 10k}, main set | `beam.sh` |
-| `beam_fragtr/beam_fragtr_quadratic.csv` | beam, guide fragtr (proposed), β ∈ {1k, 10k}, main set | `beam.sh` |
-| `beam_fragtr/beam_fragtr_other_sets.csv` | beam, guide fragtr, β ∈ {1k, 10k}, other sets | `beam.sh` |
-| `ablation/beam_none_quadratic.csv` | beam without guide, β ∈ {1k, 10k}, main set | `beam.sh` |
-| `tie_break/validation_*.csv` | beam, 6 tie-break rules + random (5 seeds), validation set: fragtr 1k on every set and 10k on the main set; lbtr 1k and 10k on the main set. Selects the rule of each guide | `tie_break.sh validation` |
-| `tie_break/benchmark_*.csv` | same runs on the benchmark (sensitivity only, not used to choose) | `tie_break.sh benchmark` |
-| `flow/beam_lbtr_b1000.csv` | beam lbtr 1k, main and initially filled sets | `flow.sh` |
-| `flow/beam_lbtr_b1000_run_cap.csv` | beam lbtr 1k with run caps K ∈ {∞, 20, 10, 5} | `flow.sh` |
-| `exact/exact_2x2.csv` | exact 0-1 search, 2×2 of the main set | `exact.sh` |
-| `exact/astar_3x3.csv` | A*, 3×3 of every set | `exact.sh` (see below) |
-| `epping/validation_epping_quadratic.csv` | epping, the 6 configurations, validation set (selects the reported one) | `epping.sh validation` |
-| `epping/epping_quadratic.csv` | epping, select ∈ {cost, bound}, w ∈ {4, 6, 8}, main set | `epping.sh benchmark` |
-| `decoder_completeness/astar_decoder_{A,B,C}_2x2.csv` | A* with restricted decoders, 2×2 | `decoder_completeness.sh` |
-| `sa/validation_tuning.csv` | sa, 76 configurations (t0 × tf × decoder width), 17 validation instances, 60 s, seeds 1–5 (selects the configuration) | `sa.sh tune` |
-| `sa/sa_60s.csv` | sa, 60 s, seeds 1–5, main set | `sa.sh run` |
-| `sa/sa_time_matched.csv` | sa, time of beam 10k (rounded, at least 1 s), seeds 1–5, main set | `sa.sh run` |
+| `beam_tuning/validation_prelim.csv` | beam, bound × w ∈ {0, 1e-4 … 1}, width 1k, main validation set (sets the range of w) | `beam_tuning.sh prelim` |
+| `beam_tuning/validation_b1000_all_sets.csv`, `…_ext.csv` | beam, bound × w × tie-break, width 1k, four validation sets (first grid and refined w) | `beam_tuning.sh tune`, `tune-ext` |
+| `beam_tuning/validation_b10000_quadratic.csv`, `…_ext.csv` | the same grid, width 10k, main validation set | `beam_tuning.sh tune`, `tune-ext` |
+| `epping/validation_epping_all_sets.csv` | epping, end-state rule × window, four validation sets (selects the configuration) | `epping.sh validation` |
+| `epping/validation_budget_fit.csv` | epping (bound, 6), M from 500 to 300k, main validation set, PINNED (chooses the M of the curve) | — (see `epping.sh curve`) |
+| `beam/beam_quadratic.csv`, `beam/beam_other_sets.csv` | selected beam search, widths 1k and 10k, seeds 1–5, timed | `beam.sh main`, `other` |
+| `beam/beam_small_widths.csv` | selected beam search, widths 1–100, four sets, timed | `beam.sh small` |
+| `beam/quality_time_quadratic.csv`, `…_other_sets.csv` | beam, w ∈ {0.4, 0.001}, widths 100–30k, PINNED | `beam.sh curve`, `curve-other` |
+| `ablation/beam_ablation.csv` | beam with each other bound and weight, widths 1k and 10k, four sets | `beam.sh ablation` |
+| `tie_break/benchmark_tie_break.csv` | beam (frag, w = 0.4) with every tie-break rule, four sets | `tie_break.sh` |
+| `flow/beam_run_cap.csv` | beam with a cap K on the longest exclusive run, four sets | `flow.sh` |
+| `epping/epping_quadratic.csv`, `epping/epping_other_sets.csv` | epping, the 6 configurations, four sets, timed | `epping.sh benchmark`, `benchmark-other` |
+| `epping/quality_time_all_sets.csv` | epping (bound, 6), six budgets M, four sets, PINNED | `epping.sh curve` |
+| `epping/quality_time_all_sets_m400.csv` | the same with M = 400 (replaces M = 250 in the curve) and M = 250 as a control | — (see `epping.sh curve`) |
+| `greedy/greedy_paper_quadratic.csv`, `…_other_sets.csv` | the greedy heuristics of the paper, reimplemented | `greedy.sh` |
+| `exact/astar_2x2.csv`, `exact/astar_3x3.csv` | A* (reported optima), every 2×2 and 3×3 instance, timed | `exact.sh --all-2x2`, `--all` |
+| `exact/exact_2x2.csv`, `exact/exact_2x2_other_sets.csv` | exact 0-1 search on 2×2 (cross-check of the A*) | `exact.sh`, `--2x2-other` |
+| `exact/astar_3x3_pilot.csv` | A* on 70 3×3 instances with the pilot settings (superseded by `astar_3x3.csv`) | — |
 | `literature/lutz2025/` | results published by Lutz, Stappert et al. | — (see its `SOURCE.md`) |
+| `figures/` | figures generated by `benchmark.ipynb` | — |
 
-Notes:
-
-- **A\* on 3×3 (`exact/astar_3x3.csv`).** The runs with 10 and 15 colors need up to ~1.3e9 states (more than 100 GB of
-  memory) and were made on a large-memory machine with the pilot code, whose A* is the same algorithm as the current
-  `astar --decoder full` (same optimum and same number of expanded states on every instance compared). Their lines were
-  converted with `scripts/utils/convert_legacy_astar.py` (values unchanged; the upper bound used was not recorded, so
-  `ub` is empty). The 5-color instances of the main set were run with the current code (`exact.sh <instances>`).
-  The optimum does not depend on the upper bound or on the beam search results, so these runs remain valid.
-- **Times** are CPU time of the process. **Simulated annealing:** it stops on CPU time, so reruns give slightly
-  different costs; `--max-iterations` gives reproducible runs.
+Pending: `beam_tuning/validation_b10000_other_sets.csv` (the grid with width 10k on the other three validation sets,
+`beam_tuning.sh tune-10k-other`, run in 8 shards).
