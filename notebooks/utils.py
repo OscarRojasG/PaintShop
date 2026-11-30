@@ -134,11 +134,9 @@ def bold_min(s):
 
 
 def optima():
-    """{instance path: optimal cost} from every exact run (0-1 search on 2x2, A* on 3x3)."""
-    opt = load("exact/exact_2x2.csv", "exact/exact_2x2_other_sets.csv").set_index("instance")["cost"].to_dict()
-    a = load("exact/astar_3x3.csv", optimal=1)
-    opt.update(a.set_index("instance")["cost"].to_dict())
-    return opt
+    """{instance path: optimal cost} from the A* runs (2x2 and 3x3). The exact 0-1 search on 2x2 is a cross-check: it
+    gives the same optimum on all 120 instances (see the optimality section of benchmark.ipynb)."""
+    return load("exact/astar_2x2.csv", "exact/astar_3x3.csv", optimal=1).set_index("instance")["cost"].to_dict()
 
 
 def published_lutz2025():
