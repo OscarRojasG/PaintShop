@@ -7,8 +7,11 @@
 #        arguments; with --all it runs every 3x3 instance (main and other sets: 120). The reported runs:
 #        TIMING=1 MEMORY_KB=160000000 TIMEOUT=8h SHARD=k/2 (two machines with ~190 GB, one process each; 17.5 h
 #        per shard), tag experiments-v4.
+#   A* on 2x2: with --all-2x2 the same A* runs on every 2x2 instance (main and other sets: 120), so that the reported
+#        optima of both sizes come from one method; the 0-1 search above is kept as a cross-check. TIMING=1
+#        TIMEOUT=10m.
 #
-# Usage: scripts/experiments/exact.sh [--2x2-other | --all | instance.mix ...]
+# Usage: scripts/experiments/exact.sh [--2x2-other | --all | --all-2x2 | instance.mix ...]
 source "$(dirname "$0")/common.sh"
 
 if [[ $# -eq 0 ]]; then
@@ -20,11 +23,15 @@ if [[ "$1" == "--2x2-other" ]]; then
     exit 0
 fi
 
+OUT=exact/astar_3x3.csv
 if [[ "$1" == "--all" ]]; then
     set -- $(instances "$SETS" | grep -E "instance_[0-9]+_3_100_")
+elif [[ "$1" == "--all-2x2" ]]; then
+    OUT=exact/astar_2x2.csv
+    set -- $(instances "$SETS" | grep -E "instance_[0-9]+_2_100_")
 fi
 # Upper bound: best cost found by any beam search run on the instance.
 for f in "$@"; do
     ub=$(for r in "$EXPERIMENTS_DIR"/beam/*.csv; do csv_select "$r" cost "instance=$f"; done | sort -n | head -1)
     echo "astar $f --ub $ub --max-states-millions 100000"
-done | run exact/astar_3x3.csv
+done | run "$OUT"
