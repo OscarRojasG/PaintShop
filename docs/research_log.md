@@ -352,3 +352,10 @@ with 15.
 Grid 10k on the other sets: shard 1/8 done (11:54, 23,250 runs, 37 s per run); shards 2–8 paused by decision of the
 user. Partial check (one seed of random per configuration, two disjoint groups of configurations): frag, w = 0.4,
 random:4 is the best of its group on each of the three sets; the 10k ranking follows the 1k one.
+
+### 2026-11-30 15:00 — 10k grid on the other sets: shards 2 and 3 done
+
+Shards 2/8 and 3/8 (computo-01/02, 02:27–14:57, ~12.3 h each, no failures). Partial check with shards 1–3 (69,750 runs,
+3/8 of the grid; random collapsed to the mean of the 2–3 seeds present): frag, w = 0.4, random is first of 82–83
+configurations in both groups of instances (310 each); second is lb, w = 0.4, random (+0.37 % and +0.53 %). Shards 4–8
+paused.
