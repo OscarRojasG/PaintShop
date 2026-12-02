@@ -124,8 +124,9 @@ be rerun.
 next w cars are stored, with at most M expanded states; the first half of the window is executed and the procedure
 repeats. In a truncated window, the state with the most progress is chosen. End state: `--select cost` = minimum cost,
 as Epping (ties: fragmentation bound, then transitions); `--select bound` = cost + bound (our reinforcement).
-Deviations: Epping uses operation mode B3 (constant flow, 60 % occupancy) and 2l ∈ {3,5,7}; here operations are
-flexible and w ∈ {4,6,8}, with M = 50,000 as in Epping. With M = 1e6 on 15_8x8_0 it gives 34 (w=8, 836 s) and 42
+Deviations: Epping uses operation mode B3 (constant flow, 60 % occupancy) and plans and executes blocks of l/2 ∈
+{3,5,7} cars (corrected 2026-12-02, see below; this entry said "2l"); here operations are flexible and w ∈ {4,6,8}
+(w/2 executed), with M = 50,000 as in Epping. With M = 1e6 on 15_8x8_0 it gives 34 (w=8, 836 s) and 42
 (w=12, 602 s), against 25 for the beam search with width 1k (11 s).
 
 | method | sum | mean time |
@@ -367,3 +368,15 @@ paused.
 same optimum as the exact 0-1 search on every instance; the beam search upper bound was already optimal on all of them.
 The reported optima (notebooks/utils.py `optima()`) now come only from the A* (2x2 and 3x3); the 0-1 search is kept
 as a cross-check in benchmark.ipynb.
+
+### 2026-12-02 — Epping's thesis checked (ch. 8)
+
+Read against the thesis (Epping 2004, ch. 8, Alg. 8.1, sec. 8.2). Operation B3 (one store and one retrieval per step,
+60 % occupancy); the DP plans the next l/2 ∈ {3,5,7} cars of a lookahead of length l and executes the whole block (the
+earlier notes said "2l"; corrected in `epping.hpp` and above). Best state: minimum cost, ties arbitrary. 50,000 states
+and 30 s per operation; with B3 every state of a layer has the same progress, so a premature end keeps the best state
+of the last complete layer, the same as our truncation rule (most progress, then the criterion of `--select`). Epping
+reports that larger buffers (up to 10x10) get worse "due to a premature end of Algorithm 8.1": truncation is part of
+his method. Forced greedy retrievals are left out of ch. 8 only because B3 requires synchronized layers. Our window
+(plan w, execute w/2) executes blocks of the same size as his but also sees the second half of the lookahead: a
+reinforcement, like the bound rule and the tie-break by the bound.

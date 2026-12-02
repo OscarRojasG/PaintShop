@@ -12,9 +12,12 @@ The PDFs of the papers are not distributed with the repository.
   operations research. *Computers & Industrial Engineering*. Replication package:
   [doi:10.6084/m9.figshare.33098051](https://doi.org/10.6084/m9.figshare.33098051) (per-instance results used in
   `notebooks/benchmark.ipynb`).
-- **Epping (2004).** *Color sequencing*. PhD thesis, BTU Cottbus. Chapter 7: exact DP for the flexible variant (state,
-  duplicate detection, lane symmetry, forced greedy retrievals, fragmentation bound, MSA upper bound). Chapter 8:
-  rolling-horizon truncated DP (adapted in `src/solvers/epping.cpp`).
+- **Epping, T. (2004).** *Color sequencing*. Dissertation (Dr. rer. nat.), Brandenburgische Technische Universität
+  Cottbus, Faculty of Mathematics, Natural Sciences and Computer Science; advisor W. Hochstättler; oral examination
+  28.10.2004. Chapter 6: color retrieval as multiple sequence alignment (MSA). Chapter 7: exact DP for the flexible
+  storage and retrieval problem (state, duplicate detection, lane symmetry, forced greedy retrievals, fragmentation
+  bound of Spieckermann, CRP upper bound). Chapter 8: rolling-horizon DP with operation B3 (one store and one
+  retrieval per step), blocks of l/2 ∈ {3,5,7} cars, at most 50,000 states (adapted in `src/solvers/epping.cpp`).
 - **Epping and Hochstättler (2003).** Retrieval-only DP (MSA), used as a baseline by Stappert et al.
 - **Spieckermann et al.** Fragmentation lower bound for paint shop sequencing with buffers.
 - **Chen et al. (2022, 2023).** Lane-assignment encodings with a genetic algorithm and a retrieval DP (GA-RDP), for
