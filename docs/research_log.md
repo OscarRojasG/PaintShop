@@ -145,7 +145,7 @@ Deviations: Epping uses operation mode B3 (constant flow, 60 % occupancy) and pl
 
 ## Completeness of lane-assignment encodings (`experiments/tables/decoder_completeness.txt`)
 
-Before writing an SA over lane assignments (the representation of Chen et al. 2022/2023), a restricted A* measured the
+Before writing an SA over lane assignments (a lane-assignment representation; the reference to "Chen et al. 2022/2023" given here could not be verified and was removed on 2026-12-02), a restricted A* measured the
 best cost reachable with each decoder on the 30 instances of 2×2 (`astar --decoder A|B|C`):
 
 | decoder | instances at the optimum | excess (+1 / +2 / +3) |
@@ -380,3 +380,12 @@ reports that larger buffers (up to 10x10) get worse "due to a premature end of A
 his method. Forced greedy retrievals are left out of ch. 8 only because B3 requires synchronized layers. Our window
 (plan w, execute w/2) executes blocks of the same size as his but also sees the second half of the lookahead: a
 reinforcement, like the bound rule and the tie-break by the bound.
+
+### 2026-12-02 — Literature search
+
+Systematic search of related work (summary and classification in `docs/references.md`). Only Epping (2004) and
+Stappert et al. address the flexible variant with color changes as the objective; the store-then-retrieve and
+retrieval-only methods are represented through the baselines of Stappert et al.; Bysko et al. (2020, 2024) are online
+rule-based controllers with external timing and a different objective (read in full; not adapted). The reference to
+"Chen et al. (2022, 2023), GA-RDP" could not be found and was removed. Not covered: works citing Stappert et al.
+after 2025 (no citation index consulted).

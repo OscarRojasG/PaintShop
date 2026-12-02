@@ -18,12 +18,44 @@ The PDFs of the papers are not distributed with the repository.
   storage and retrieval problem (state, duplicate detection, lane symmetry, forced greedy retrievals, fragmentation
   bound of Spieckermann, CRP upper bound). Chapter 8: rolling-horizon DP with operation B3 (one store and one
   retrieval per step), blocks of l/2 ∈ {3,5,7} cars, at most 50,000 states (adapted in `src/solvers/epping.cpp`).
-- **Epping and Hochstättler (2003).** Retrieval-only DP (MSA), used as a baseline by Stappert et al.
-- **Spieckermann et al.** Fragmentation lower bound for paint shop sequencing with buffers.
-- **Chen et al. (2022, 2023).** Lane-assignment encodings with a genetic algorithm and a retrieval DP (GA-RDP), for
-  closely related resequencing variants.
-- **Wu et al. (2021).** ILP model, solved with Gurobi by Stappert et al.
-- **Bysko (2020, 2024).** Control with an external signal; not directly comparable.
-- **Xu and Zhou (2016).** Beam search for virtual resequencing (no physical buffer); not verified.
-- **Boysen, Scholl and Wopperer (2012).** Resequencing of mixed-model assembly lines: survey and research agenda.
-  *European Journal of Operational Research*.
+- **Epping and Hochstättler (2003).** Sorting with line storage systems. *Operations Research Proceedings 2002*,
+  235–240. Retrieval-only DP (MSA), used as a baseline by Stappert et al.
+- **Spieckermann, Gutenschwager and Voß (2004).** A sequential ordering problem in automotive paint shops.
+  *International Journal of Production Research* 42, 1865–1878. Retrieval-only (branch and bound); fragmentation
+  lower bound (also in Spieckermann 2002, cited by Epping).
+- **Wu, Ding and Shi (2021).** *Computers & Industrial Engineering* 152. Store-then-retrieve ILP; solved with Gurobi
+  by Stappert et al.
+
+Related work checked in the literature search of 2026-12-02 (classified by the variant of Stappert et al.:
+retrieval-only, store-then-retrieve, flexible). Only Epping (2004) and Stappert et al. address the flexible variant
+with the number of color changes as the objective.
+
+- Retrieval-only: **Hong, Han, Choi and Lee (2018).** Accelerated dynamic programming algorithms for a car
+  resequencing problem in automotive paint shops. *Applied Mathematical Modelling* 64, 285–297.
+- Store-then-retrieve (fill, then release): **Ding and Sun (2004)**, *IJPR* 42(8) (ILP, greedy heuristics);
+  **Sun, Fan, Shao and Zhou (2015)**, A colour-batching problem using selectivity banks in automobile paint shops,
+  *IJPR* 53, 1124–1142 (arraying and shuffling heuristics); **Sun and Han (2017)**, *Journal of Manufacturing Systems*
+  44, 42–52; **Leng et al. (2020, 2023)**, *J. Manuf. Syst.* 56 and *IJPR* 61(15) (RL for retrieval, greedy storage,
+  non-uniform costs); **Huang et al. (2025)**, *IJPR* 63(7) (RL). Represented in Stappert et al. by the fill-rate
+  greedy, the alternated greedy storage + RL retrieval and Gurobi with the ILP of Wu et al.
+- Flexible but online, with the timing of the operations external: **Bysko and Krystek (2020)**, Automotive paint
+  shop 4.0, *C&IE* 139, 105546; **Bysko, Krystek and Świerniak (2024)**, Nash equilibrium as a tool for the Car
+  Sequencing Problem 4.0, *Journal of Intelligent Manufacturing* 35, 1037–1053 (read in full): online, only the
+  current and the next car are known; objective = color changes not coinciding with a periodic cleaning (every 7
+  cars) plus a synchronization index; weighted scoring rules per lane combined through Nash equilibria of 2-player
+  matrix games; weights "chosen arbitrarily"; one 5x5 buffer, 6 colors, private data, no comparison with other
+  methods. Not adapted: the information model, the objective and the timing differ, and the method is a weighted
+  rule-based heuristic with untuned weights.
+- Other problems: **Ko, Han and Choi (2016)**, Paint batching problem on M-to-1 conveyor systems, *C&OR* 74,
+  118–126; **Boysen and Zenker (2013)**, *C&OR* 40(1) (car resequencing with selectivity banks, fill and release);
+  **Taube and Minner (2018)**, *Omega* 78 (supplier side); **Karrenbauer, Kuhn, Mehlhorn and Rinaldi (2025)**,
+  arXiv:2507.17422 (online multi-objective control of the Ford Saarlouis body buffer; rules; no algorithmic
+  baseline); **Guo and Côté (2026)**, arXiv:2609.09602 (mix bank with return lane; makespan; branch-and-price + CP).
+- Virtual resequencing (no physical buffer): **Xu and Zhou (2016)**, A virtual resequencing problem in automobile
+  paint shops, *Proc. IEEM 2015*, 71–80 (four heuristics; beam search the best); **Epping, Hochstättler and Oertel
+  (2004)**, *Discrete Applied Mathematics* 136, 217–226 (paint shop problem for words).
+- Survey: **Boysen, Scholl and Wopperer (2012).** Resequencing of mixed-model assembly lines: survey and research
+  agenda. *European Journal of Operational Research* 216(3).
+
+Correction (2026-12-02): an earlier version of this file cited "Chen et al. (2022, 2023), GA-RDP" for the
+lane-assignment encoding; no such work could be found, and it was removed.
