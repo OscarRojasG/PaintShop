@@ -13,8 +13,12 @@ namespace paintshop {
 //   select = "cost"  : minimum cost (ties: fragmentation bound, then lane transitions), as in Epping;
 //   select = "bound" : minimum cost + fragmentation bound (ties: transitions), our reinforcement.
 // The first half of the window is executed and the procedure repeats.
-// Deviations from Epping: he uses operation mode B3 (constant flow, 60 % occupancy) and windows 2l in {3, 5, 7};
-// here operations are fully flexible and window in {4, 6, 8}, with max_states = 50000 as in Epping.
+// Deviations from Epping (ch. 8, Alg. 8.1): he uses operation mode B3 (one store and one retrieval per step, constant
+// flow, 60 % occupancy) and plans the next l/2 cars of a lookahead of length l, with l/2 in {3, 5, 7}, executing the
+// whole planned block; after a premature end (50000 states) the best state of the last complete layer is kept, i.e.
+// the state with the most progress and the minimum cost (ties arbitrary). Here operations are fully flexible, and the
+// DP plans `window` cars in {4, 6, 8} and executes the first half: the executed block has the same size as Epping's,
+// but the decision also sees the rest of the lookahead. max_states = 50000 as in Epping.
 struct EppingParams {
     int window = 6;
     long long max_states = 50000;
