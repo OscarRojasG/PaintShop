@@ -2,7 +2,14 @@
 # Calibration of the beam search on the validation set: bound of the guide (none, distinct remaining colors, or
 # fragmentation), weight w of the transitions inside the lanes (--tr-weight) and tie-break rule.
 #
-# Usage: scripts/experiments/beam_tuning.sh prelim|tune|tune-ext|tune-10k-other
+# The modes above ran with local lane symmetry (up to experiments-v6). Since full lane symmetry became the standard
+# (experiments-v7; see docs/research_log.md), the calibration is repeated from scratch with it, width 1k only:
+#   prelim-full: the preliminary scan of `prelim`, with --symmetry full.
+#   tune-full:   the grid bound x w x tie-break with the union of the weights of `tune` and `tune-ext`, width 1k, on the
+#                790 validation instances, with --symmetry full. Selection: lowest total cost (notebooks/
+#                validation.ipynb); if the best w is at an edge of the range, the range is extended in a further run.
+#
+# Usage: scripts/experiments/beam_tuning.sh prelim|tune|tune-ext|tune-10k-other|prelim-full|tune-full
 #   prelim: preliminary scan that sets the range of w for the grid of the calibration: the three bounds with
 #           w in {0, 1e-4, 1e-3, 1e-2, 1e-1, 1}, width 1k, tie-break random:1, on the 170 validation instances of the
 #           main set. Every w from 1e-4 to 0.1 gave the same result: costs and bounds are integers and there are at
@@ -27,14 +34,28 @@ source "$(dirname "$0")/common.sh"
 VALIDATION=instances/validation
 
 case "${1:-}" in
-prelim)
+prelim | prelim-full)
+    SYM=$([[ $1 == prelim ]] && echo "local" || echo "full")
+    OUT=$([[ $1 == prelim ]] && echo validation_prelim.csv || echo validation_full_prelim.csv)
     for f in $(instances "$VALIDATION/quadratic_buffer"); do
         for g in none lb frag; do
             for w in 0 0.0001 0.001 0.01 0.1 1; do
-                echo "beam $f --beta 1000 --guide $g --tr-weight $w --tie-break random:1"
+                echo "beam $f --beta 1000 --guide $g --tr-weight $w --tie-break random:1 --symmetry $SYM"
             done
         done
-    done | run beam_tuning/validation_prelim.csv
+    done | run "beam_tuning/$OUT"
+    ;;
+tune-full)
+    RULES=(progress key generation fill cost-high random:1 random:2 random:3 random:4 random:5)
+    for f in $(instances "$VALIDATION"); do
+        for g in none lb frag; do
+            for w in 0 0.001 0.1 0.15 0.2 0.3 0.4 0.5 0.7 1; do
+                for t in "${RULES[@]}"; do
+                    echo "beam $f --beta 1000 --guide $g --tr-weight $w --tie-break $t --symmetry full"
+                done
+            done
+        done
+    done | run beam_tuning/validation_full_b1000.csv
     ;;
 tune | tune-ext | tune-10k-other)
     WEIGHTS=$([[ $1 == tune ]] && echo "0 0.001 0.1 0.3 1" || echo "0.15 0.2 0.4 0.5 0.7")
@@ -47,7 +68,9 @@ tune | tune-ext | tune-10k-other)
         for f in $(instances "$@"); do
             for g in none lb frag; do
                 for w in $WEIGHTS; do
-                    for t in "${RULES[@]}"; do echo "beam $f --beta $b --guide $g --tr-weight $w --tie-break $t"; done
+                    for t in "${RULES[@]}"; do
+                        echo "beam $f --beta $b --guide $g --tr-weight $w --tie-break $t --symmetry local"
+                    done
                 done
             done
         done
@@ -60,5 +83,5 @@ tune | tune-ext | tune-10k-other)
     grid 1000 "$VALIDATION" | run "beam_tuning/validation_b1000_all_sets$SUFFIX.csv"
     grid 10000 "$VALIDATION/quadratic_buffer" | run "beam_tuning/validation_b10000_quadratic$SUFFIX.csv"
     ;;
-*) echo "usage: $0 prelim|tune|tune-ext|tune-10k-other" >&2; exit 2 ;;
+*) echo "usage: $0 prelim|tune|tune-ext|tune-10k-other|prelim-full|tune-full" >&2; exit 2 ;;
 esac
