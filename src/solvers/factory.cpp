@@ -89,13 +89,16 @@ std::unique_ptr<Solver> make_solver(const std::string& name, const Options& opt)
         return std::make_unique<FillRateGreedySolver>();
     }
     if (name == "beam") {
-        opt.check_allowed({"beta", "guide", "tr-weight", "run-cap", "tie-break", "assignment-out",
+        opt.check_allowed({"beta", "guide", "tr-weight", "run-cap", "tie-break", "symmetry", "assignment-out",
                            "solution-out", "stats-out"});
         BeamSearchParams p = beam_params(opt);
         p.run_cap = opt.get_int("run-cap", p.run_cap);
         p.assignment_out = opt.get_string("assignment-out", p.assignment_out);
         p.solution_out = opt.get_string("solution-out", p.solution_out);
         p.stats_out = opt.get_string("stats-out", p.stats_out);
+        p.symmetry = opt.get_string("symmetry", p.symmetry);
+        if (p.symmetry != "local" && p.symmetry != "full")
+            throw std::runtime_error("beam: --symmetry must be local or full");
         return std::make_unique<BeamSearchSolver>(p);
     }
     if (name == "lns") {
@@ -126,13 +129,16 @@ std::unique_ptr<Solver> make_solver(const std::string& name, const Options& opt)
         return std::make_unique<LnsSolver>(p);
     }
     if (name == "epping") {
-        opt.check_allowed({"window", "max-states", "select", "solution-out"});
+        opt.check_allowed({"window", "max-states", "select", "symmetry", "solution-out"});
         EppingParams p;
         p.window = opt.get_int("window", p.window);
         p.max_states = opt.get_long("max-states", p.max_states);
         p.select = opt.get_string("select", p.select);
         p.solution_out = opt.get_string("solution-out", p.solution_out);
         if (p.select != "cost" && p.select != "bound") throw std::runtime_error("epping: --select must be cost or bound");
+        p.symmetry = opt.get_string("symmetry", p.symmetry);
+        if (p.symmetry != "local" && p.symmetry != "full")
+            throw std::runtime_error("epping: --symmetry must be local or full");
         return std::make_unique<EppingSolver>(p);
     }
     if (name == "sa") {

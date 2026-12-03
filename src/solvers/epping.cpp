@@ -40,7 +40,9 @@ Result EppingSolver::solve(const Instance& I) {
     Wn.record = false;
     SuffixColors suffix = suffix_colors(I);
 
+    const bool full_sym = p_.symmetry == "full";
     auto key = [&](const State& s) {
+        if (full_sym) return s.canonical_key(I.W, false);
         std::string k = std::to_string(s.u) + "|" + std::to_string(s.cur) + "|";
         for (auto& d : s.lane) {
             for (int x : d) k += char('A' + x);
@@ -183,6 +185,7 @@ Result EppingSolver::solve(const Instance& I) {
     res.add("windows", windows);
     res.add("truncated", truncated);
     res.add("expanded", total_expanded);
+    res.add("symmetry", p_.symmetry);
     return res;
 }
 

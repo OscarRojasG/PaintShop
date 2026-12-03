@@ -33,6 +33,9 @@ struct State {
     // The run only matters when a run cap is active; otherwise two states with the same u, cur and lanes have the
     // same future and must be merged.
     std::string key(bool include_run) const;
+    // Key with full lane symmetry: the lanes, each tagged with its capacity, in sorted order, so that states that
+    // differ only by a permutation of lanes of equal capacity get the same key (Epping 2004, Sec. 7.2.2).
+    std::string canonical_key(const std::vector<int>& capacity, bool include_run) const;
 };
 
 // Transition model shared by the greedy heuristics, the beam search and the rolling-horizon DP.
