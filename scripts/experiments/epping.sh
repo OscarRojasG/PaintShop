@@ -5,7 +5,10 @@
 # lanes in lexicographic order (full symmetry, Sec. 7.2.2), which is now the default of the solver. The modes *-full
 # repeat the experiments with full symmetry, into new files.
 #
-# Usage: scripts/experiments/epping.sh validation|validation-full|benchmark|benchmark-other|curve
+#   benchmark-full: the configuration selected on validation-full, (bound, 6), M = 50000, with full symmetry, on the
+#               four sets of the benchmark, with the timing protocol (TIMING=1). Only the selected configuration.
+#
+# Usage: scripts/experiments/epping.sh validation|validation-full|benchmark|benchmark-other|benchmark-full|curve
 #   validation: the 6 configurations on the four sets of the validation set. Rule fixed before running: the
 #               configuration with the lowest total cost is the one reported (notebooks/validation.ipynb).
 #   benchmark:  the 6 configurations on the main set of the benchmark (the selected one is reported; the best of
@@ -27,6 +30,12 @@ case "${1:-}" in
     validation-full) SET=(instances/validation); OUT=epping/validation_epping_all_sets_full.csv; SYM=full ;;
     benchmark) SET=("$MAIN"); OUT=epping/epping_quadratic.csv; SYM=local; export TIMING=1 ;;  # reported times
     benchmark-other) SET=("${OTHER_SETS[@]}"); OUT=epping/epping_other_sets.csv; SYM=local; export TIMING=1 ;;
+    benchmark-full)
+        for f in $(instances "$MAIN" "${OTHER_SETS[@]}"); do
+            echo "epping $f --select bound --window 6 --max-states 50000 --symmetry full"
+        done | TIMING=1 TIMEOUT=30m run epping/epping_full_benchmark.csv
+        exit 0
+        ;;
     curve)
         for f in $(instances "$MAIN" "${OTHER_SETS[@]}"); do
             for m in 400 1500 6000 20000 75000 250000; do
@@ -35,7 +44,7 @@ case "${1:-}" in
         done | TIMING=0 PINNED="${PINNED:-20}" TIMEOUT=30m run epping/quality_time_all_sets.csv
         exit 0
         ;;
-    *) echo "usage: $0 validation|validation-full|benchmark|benchmark-other|curve" >&2; exit 2 ;;
+    *) echo "usage: $0 validation|validation-full|benchmark|benchmark-other|benchmark-full|curve" >&2; exit 2 ;;
 esac
 
 for f in $(instances "${SET[@]}"); do
