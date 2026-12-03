@@ -420,3 +420,12 @@ same pattern as with local symmetry. Every w from 1e-4 to 1e-2 gives the same to
 range is again 0.1-1 (frag: 5780 at 0.1, 5982 at 1; lb and none: w = 1 now about equal to 0.1). Full vs local at the
 same configuration: frag -1.1 % (lexicographic w), -3.0 % at w = 1; none and lb at w = 0 unchanged. The grid of
 `tune-full` (w in {0, 0.001, 0.1, ..., 1}) covers this range; the edge rule applies if the best w is 1.
+
+### 2026-12-03 — Epping with full lane symmetry on validation (E1a)
+
+`epping.sh validation-full` (experiments-v6, job 24075; the canonical key of v7 is identical, 60/60 rows reproduced):
+the selected configuration is again (bound, 6) (31,483; then bound 8 +1.6 %, every other +3.9 % or more). Full vs
+local at the same configuration: -0.24 % for (bound, 6) and between -0.52 % and +0.16 % for the others; runs with a
+truncated window: 76 % -> 68 % for (bound, 6). Fixing the symmetry of the port changes Epping very little: its
+limitation is the rolling horizon, not the budget. Benchmark with full symmetry, (bound, 6) only, timed:
+`epping.sh benchmark-full` (experiments-v8, job 24080).
