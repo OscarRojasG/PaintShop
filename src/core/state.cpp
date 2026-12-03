@@ -20,14 +20,36 @@ std::string State::key(bool include_run) const {
 }
 
 std::string State::canonical_key(const std::vector<int>& capacity, bool include_run) const {
-    std::vector<std::string> l(lane.size());
-    for (size_t i = 0; i < lane.size(); i++) {
-        l[i] = std::to_string(capacity[i]) + ":";
-        for (int x : lane[i]) l[i] += char('A' + x);
+    // The key lists the lanes as "<capacity>:<colors>/" in increasing string order. The lanes are sorted by index
+    // with a comparator equivalent to that string order (no string per lane): lanes of equal capacity compare by
+    // their colors (lexicographically, a prefix first, as the strings 'A' + color do); lanes of different capacity
+    // compare by their "<capacity>:" prefixes, which decide the comparison since no such prefix is a prefix of
+    // another.
+    const int L = (int)lane.size();
+    int idx[64];
+    std::vector<int> big;
+    int* ord = idx;
+    if (L > 64) {
+        big.resize(L);
+        ord = big.data();
     }
-    std::sort(l.begin(), l.end());
-    std::string k = std::to_string(u) + "|" + std::to_string(cur) + "|";
-    for (auto& x : l) k += x + '/';
+    for (int i = 0; i < L; i++) ord[i] = i;
+    auto less = [&](int a, int b) {
+        if (capacity[a] != capacity[b])
+            return std::to_string(capacity[a]) + ":" < std::to_string(capacity[b]) + ":";
+        return std::lexicographical_compare(lane[a].begin(), lane[a].end(), lane[b].begin(), lane[b].end());
+    };
+    std::sort(ord, ord + L, less);
+    std::string k;
+    k.reserve(256);
+    k += std::to_string(u) + "|" + std::to_string(cur) + "|";
+    for (int j = 0; j < L; j++) {
+        const int i = ord[j];
+        k += std::to_string(capacity[i]);
+        k += ':';
+        for (int x : lane[i]) k += char('A' + x);
+        k += '/';
+    }
     if (include_run) {
         k += last;
         k += std::to_string(run);

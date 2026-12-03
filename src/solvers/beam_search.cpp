@@ -117,23 +117,16 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
         auto add = [&](State&& t, int parent, char op, int lane) {
             if (!S.viable(t)) return;
             double sc = score(t);
-            std::string key = t.key(S.run_cap > 0);
-            // Duplicate detection on the key, or on the canonical key with full lane symmetry.
-            std::string dkey = full_sym ? t.canonical_key(I.W, S.run_cap > 0) : std::string();
-            const std::string& lookup = full_sym ? dkey : key;
-            auto it = seen.find(lookup);
+            std::string key = full_sym ? t.canonical_key(I.W, S.run_cap > 0) : t.key(S.run_cap > 0);
+            auto it = seen.find(key);
             if (it == seen.end()) {
-                seen.emplace(lookup, (int)cand.size());
+                seen.emplace(key, (int)cand.size());
                 uint64_t rh = random_tb ? seeded_hash(key) : 0;
                 int order = (int)cand.size();
                 cand.push_back({sc, std::move(key), order, rh, std::move(t), parent, op, lane});
             } else if (sc < cand[it->second].score) {
                 Candidate& c = cand[it->second];
                 c.score = sc;
-                if (full_sym && c.key != key) {
-                    c.rank_hash = random_tb ? seeded_hash(key) : 0;
-                    c.key = std::move(key);
-                }
                 c.state = std::move(t);
                 c.parent = parent;
                 c.op = op;
