@@ -29,11 +29,12 @@ struct BeamSearchParams {
     // Tie-break after the score: progress, key, generation, fill, cost-high or random:<seed> (see the comparator in
     // beam_search.cpp); selected on the validation set (notebooks/validation.ipynb).
     std::string tie_break = "progress";
-    // Lane symmetry: "local" generates one successor per class of identical lanes; "full" also merges the states that
-    // differ only by a permutation of lanes of equal capacity (duplicate detection on the canonical key). The random
-    // tie-break and the final order still use the key of the state as generated, so that "full" differs from "local"
-    // only by the merged states.
-    std::string symmetry = "local";
+    // Lane symmetry: "full" (default since experiments-v7) merges the states that differ only by a permutation of
+    // lanes of equal capacity: the key of a state (duplicate detection, random tie-break, final order) is its
+    // canonical key, as in Epping (2004, Sec. 7.2.2). "local" (results up to experiments-v6) only generates one
+    // successor per class of identical lanes. In experiments-v6, "full" detected duplicates on the canonical key but
+    // kept the key of the state as generated for the tie-break (experiments/symmetry/validation_curve.csv).
+    std::string symmetry = "full";
     std::string assignment_out = "";  // if set, writes the lane of each stored car of the best solution
     std::string solution_out = "";    // if set, writes the best solution (see core/solution.hpp)
     std::string stats_out = "";       // if set, writes per-level diagnostics (ties at the cut, diversity)

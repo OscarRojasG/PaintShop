@@ -40,7 +40,9 @@ def cases():
         if "_2_100_" in f:
             out.append((["exact", f"{MAIN}/{f}"], "exact/exact_2x2.csv", {}, ["cost", "states"]))
     for inst in first_of_each_group():
-        out.append((["beam", inst, "--beta", "1000", "--guide", "frag", "--tr-weight", "0.4", "--tie-break", "random:1"],
+        # Stored results use local lane symmetry (default up to experiments-v6).
+        out.append((["beam", inst, "--beta", "1000", "--guide", "frag", "--tr-weight", "0.4", "--tie-break", "random:1",
+                     "--symmetry", "local"],
                     "beam/beam_quadratic.csv", {"beta": "1000", "tie_break": "random:1"}, ["cost", "valid", "max_run"]))
         out.append((["greedy-paper", inst], "greedy/greedy_paper_quadratic.csv", {},
                     ["greedy", "valid_greedy", "greedy_fill", "fl", "fu", "valid_fill"]))
