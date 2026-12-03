@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Rolling-horizon DP adapted from Epping (2004): both end-state rules, windows 4, 6 and 8, 50000 states per window.
 #
-# Usage: scripts/experiments/epping.sh validation|benchmark|benchmark-other|curve
+# Lane symmetry: the runs up to experiments-v5 used local symmetry (then the only one implemented); Epping keeps the
+# lanes in lexicographic order (full symmetry, Sec. 7.2.2), which is now the default of the solver. The modes *-full
+# repeat the experiments with full symmetry, into new files.
+#
+# Usage: scripts/experiments/epping.sh validation|validation-full|benchmark|benchmark-other|curve
 #   validation: the 6 configurations on the four sets of the validation set. Rule fixed before running: the
 #               configuration with the lowest total cost is the one reported (notebooks/validation.ipynb).
 #   benchmark:  the 6 configurations on the main set of the benchmark (the selected one is reported; the best of
@@ -19,22 +23,23 @@
 #               (epping/quality_time_all_sets_m400.csv, with M = 250 repeated as a control) and replaces it.
 source "$(dirname "$0")/common.sh"
 case "${1:-}" in
-    validation) SET=(instances/validation); OUT=epping/validation_epping_all_sets.csv ;;
-    benchmark) SET=("$MAIN"); OUT=epping/epping_quadratic.csv; export TIMING=1 ;;  # reported times
-    benchmark-other) SET=("${OTHER_SETS[@]}"); OUT=epping/epping_other_sets.csv; export TIMING=1 ;;
+    validation) SET=(instances/validation); OUT=epping/validation_epping_all_sets.csv; SYM=local ;;
+    validation-full) SET=(instances/validation); OUT=epping/validation_epping_all_sets_full.csv; SYM=full ;;
+    benchmark) SET=("$MAIN"); OUT=epping/epping_quadratic.csv; SYM=local; export TIMING=1 ;;  # reported times
+    benchmark-other) SET=("${OTHER_SETS[@]}"); OUT=epping/epping_other_sets.csv; SYM=local; export TIMING=1 ;;
     curve)
         for f in $(instances "$MAIN" "${OTHER_SETS[@]}"); do
             for m in 400 1500 6000 20000 75000 250000; do
-                echo "epping $f --select bound --window 6 --max-states $m"
+                echo "epping $f --select bound --window 6 --max-states $m --symmetry local"
             done
         done | TIMING=0 PINNED="${PINNED:-20}" TIMEOUT=30m run epping/quality_time_all_sets.csv
         exit 0
         ;;
-    *) echo "usage: $0 validation|benchmark|benchmark-other|curve" >&2; exit 2 ;;
+    *) echo "usage: $0 validation|validation-full|benchmark|benchmark-other|curve" >&2; exit 2 ;;
 esac
 
 for f in $(instances "${SET[@]}"); do
     for sel in cost bound; do
-        for w in 4 6 8; do echo "epping $f --select $sel --window $w --max-states 50000"; done
+        for w in 4 6 8; do echo "epping $f --select $sel --window $w --max-states 50000 --symmetry $SYM"; done
     done
 done | TIMEOUT=30m run "$OUT"
