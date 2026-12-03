@@ -390,3 +390,16 @@ rule-based controllers with external timing and a different objective (read in f
 "Chen et al. (2022, 2023), GA-RDP" could not be found and was removed. Works citing Stappert et al. (Google Scholar,
 checked 2026-12-03): three, none on the same problem (an RL survey; GAT-GRU flow prediction in automotive general
 assembly lines; BO-PPO for the tractive layout of railway turnouts).
+
+### 2026-12-03 — Lane symmetry (E0: how many beam slots hold lane permutations)
+
+Epping (2004, Sec. 7.2.2) keeps the lanes of a state in lexicographic order (full symmetry); our port of his DP and the
+beam search only generated one successor per class of identical lanes (local symmetry); the A* already used full
+symmetry. Option `--symmetry local|full` added (experiments-v6; Epping now defaults to full; the beam search keeps
+local until the ablation decides; regression test passes on the server). E0 (`symmetry.sh diag`, job 24074,
+computo-09): selected beam search, local symmetry, seed 1, on the 198-instance validation subset (`subset25.txt`);
+costs identical to the stored runs (198/198 at 1k). Fraction p of the kept states that are a permutation of another
+kept state (mean over instances): **0.44 at width 1k, 0.58 at 10k**; by set at 10k 0.50-0.63; by lanes at 10k: 2: 0.49,
+3: 0.74, 4: 0.69, 5-8: 0.50-0.53. Full symmetry would therefore roughly double the effective width (x2 to x3.8 at
+10k). Since tripling the width (10k to 30k) gives 0.9-2.0 %, the gain at equal time could be near or above the 0.5 %
+threshold, depending on the overhead of the canonical key. Next: E2 (`symmetry.sh curve`).
