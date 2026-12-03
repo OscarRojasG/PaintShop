@@ -387,5 +387,6 @@ Systematic search of related work (summary and classification in `docs/reference
 Stappert et al. address the flexible variant with color changes as the objective; the store-then-retrieve and
 retrieval-only methods are represented through the baselines of Stappert et al.; Bysko et al. (2020, 2024) are online
 rule-based controllers with external timing and a different objective (read in full; not adapted). The reference to
-"Chen et al. (2022, 2023), GA-RDP" could not be found and was removed. Not covered: works citing Stappert et al.
-after 2025 (no citation index consulted).
+"Chen et al. (2022, 2023), GA-RDP" could not be found and was removed. Works citing Stappert et al. (Google Scholar,
+checked 2026-12-03): three, none on the same problem (an RL survey; GAT-GRU flow prediction in automotive general
+assembly lines; BO-PPO for the tractive layout of railway turnouts).
