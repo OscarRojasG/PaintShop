@@ -1,6 +1,6 @@
 # Instances of Stappert et al. (2026)
 
-Source: J. Stappert, M. Lutz, J. Brammer and N. Neumann, *Data for: Solving the Paint Shop Problem Using Reinforcement
+Source: M. Stappert, *Data for: Solving the Paint Shop Problem Using Reinforcement
 Learning*, Mendeley Data, V1, [doi:10.17632/zbg64f6vb3.1](https://doi.org/10.17632/zbg64f6vb3.1).
 License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The files are copied unchanged.
 
