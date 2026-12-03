@@ -412,3 +412,11 @@ deviation. New rule: LCBS uses full symmetry unless E2 shows it is clearly worse
 mean time of local symmetry with width 10k). E2 keeps running and becomes the ablation datum (local vs full). Partial
 E2 results were known when the rule changed (about -1 % at equal width, 1.1-1.3x the time). If full is adopted, every
 experiment is repeated from scratch (calibration included), with the final implementation (one canonical key).
+
+### 2026-12-03 — Calibration with full lane symmetry: preliminary scan
+
+`beam_tuning.sh prelim-full` (experiments-v7, job 24078, computo-01; code in a separate copy while v6 jobs ran):
+same pattern as with local symmetry. Every w from 1e-4 to 1e-2 gives the same totals (lexicographic use); the useful
+range is again 0.1-1 (frag: 5780 at 0.1, 5982 at 1; lb and none: w = 1 now about equal to 0.1). Full vs local at the
+same configuration: frag -1.1 % (lexicographic w), -3.0 % at w = 1; none and lb at w = 0 unchanged. The grid of
+`tune-full` (w in {0, 0.001, 0.1, ..., 1}) covers this range; the edge rule applies if the best w is 1.
