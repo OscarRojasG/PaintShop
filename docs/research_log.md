@@ -403,3 +403,12 @@ kept state (mean over instances): **0.44 at width 1k, 0.58 at 10k**; by set at 1
 3: 0.74, 4: 0.69, 5-8: 0.50-0.53. Full symmetry would therefore roughly double the effective width (x2 to x3.8 at
 10k). Since tripling the width (10k to 30k) gives 0.9-2.0 %, the gain at equal time could be near or above the 0.5 %
 threshold, depending on the overhead of the canonical key. Next: E2 (`symmetry.sh curve`).
+
+### 2026-12-03 — Lane symmetry: decision rule changed (full is the standard)
+
+The 0.5 % threshold of `symmetry.sh` treated full symmetry as an addition that had to justify itself. It is the
+reverse: full symmetry is the standard (Epping 2004, Sec. 7.2.2; our A*), and local symmetry was an unintended
+deviation. New rule: LCBS uses full symmetry unless E2 shows it is clearly worse at equal time (by 0.5 % or more at the
+mean time of local symmetry with width 10k). E2 keeps running and becomes the ablation datum (local vs full). Partial
+E2 results were known when the rule changed (about -1 % at equal width, 1.1-1.3x the time). If full is adopted, every
+experiment is repeated from scratch (calibration included), with the final implementation (one canonical key).
