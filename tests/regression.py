@@ -44,7 +44,8 @@ def cases():
                     "beam/beam_quadratic.csv", {"beta": "1000", "tie_break": "random:1"}, ["cost", "valid", "max_run"]))
         out.append((["greedy-paper", inst], "greedy/greedy_paper_quadratic.csv", {},
                     ["greedy", "valid_greedy", "greedy_fill", "fl", "fu", "valid_fill"]))
-        out.append((["epping", inst, "--select", "bound", "--window", "4", "--max-states", "50000"],
+        # Stored results use local lane symmetry (default up to experiments-v5).
+        out.append((["epping", inst, "--select", "bound", "--window", "4", "--max-states", "50000", "--symmetry", "local"],
                     "epping/epping_quadratic.csv", {"select": "bound", "window": "4"},
                     ["cost", "valid", "windows", "truncated", "expanded"]))
     return out

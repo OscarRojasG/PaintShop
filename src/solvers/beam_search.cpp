@@ -52,6 +52,7 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
     const std::string& tb = p_.tie_break;
     const bool random_tb = tb.rfind("random:", 0) == 0;
     const uint64_t seed = random_tb ? std::stoull(tb.substr(7)) : 0;
+    const bool full_sym = p_.symmetry == "full";
     auto seeded_hash = [&](const std::string& k) {  // FNV-1a, seeded (portable)
         uint64_t h = 1469598103934665603ULL ^ (seed * 0x9E3779B97F4A7C15ULL);
         for (unsigned char c : k) {
@@ -98,7 +99,7 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
         if (!stats) throw std::runtime_error("cannot write " + p_.stats_out);
         std::fprintf(stats,
                      "level,candidates,kept,tie_size,tie_kept,distinct_parents,distinct_ancestors10,distinct_u,"
-                     "distinct_u_cur\n");
+                     "distinct_u_cur,perm_dups\n");
     }
 
     std::vector<Decision> trace;
@@ -117,15 +118,22 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
             if (!S.viable(t)) return;
             double sc = score(t);
             std::string key = t.key(S.run_cap > 0);
-            auto it = seen.find(key);
+            // Duplicate detection on the key, or on the canonical key with full lane symmetry.
+            std::string dkey = full_sym ? t.canonical_key(I.W, S.run_cap > 0) : std::string();
+            const std::string& lookup = full_sym ? dkey : key;
+            auto it = seen.find(lookup);
             if (it == seen.end()) {
-                seen.emplace(key, (int)cand.size());
+                seen.emplace(lookup, (int)cand.size());
                 uint64_t rh = random_tb ? seeded_hash(key) : 0;
                 int order = (int)cand.size();
                 cand.push_back({sc, std::move(key), order, rh, std::move(t), parent, op, lane});
             } else if (sc < cand[it->second].score) {
                 Candidate& c = cand[it->second];
                 c.score = sc;
+                if (full_sym && c.key != key) {
+                    c.rank_hash = random_tb ? seeded_hash(key) : 0;
+                    c.key = std::move(key);
+                }
                 c.state = std::move(t);
                 c.parent = parent;
                 c.op = op;
@@ -184,7 +192,9 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
             // Ancestors 10 levels back: a beam that descends from few branches has few distinct ancestors.
             std::set<int> parents, us, ancestors;
             std::set<std::pair<int, int>> ucur;
+            std::set<std::string> canon;  // kept states up to a permutation of lanes of equal capacity
             for (int x = 0; x < k; x++) {
+                canon.insert(cand[x].state.canonical_key(I.W, S.run_cap > 0));
                 parents.insert(cand[x].parent);
                 int a = cand[x].parent;
                 for (int d = 1; d < 10 && a >= 0; d++) a = trace[a].parent;
@@ -192,8 +202,8 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
                 us.insert(cand[x].state.u);
                 ucur.insert({cand[x].state.u, cand[x].state.cur});
             }
-            std::fprintf(stats, "%d,%zu,%d,%d,%d,%zu,%zu,%zu,%zu\n", level, cand.size(), k, tie_size, tie_kept,
-                         parents.size(), ancestors.size(), us.size(), ucur.size());
+            std::fprintf(stats, "%d,%zu,%d,%d,%d,%zu,%zu,%zu,%zu,%zu\n", level, cand.size(), k, tie_size, tie_kept,
+                         parents.size(), ancestors.size(), us.size(), ucur.size(), k - canon.size());
         }
         level++;
         beam.clear();
@@ -254,6 +264,7 @@ Result BeamSearchSolver::solve(const Instance& I) {
     r.add("valid", valid);
     r.add_fixed("time", timer.elapsed(), 2);
     r.add("max_run", max_exclusive_run(best.moves));
+    r.add("symmetry", p_.symmetry);
     return r;
 }
 

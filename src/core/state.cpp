@@ -19,6 +19,22 @@ std::string State::key(bool include_run) const {
     return k;
 }
 
+std::string State::canonical_key(const std::vector<int>& capacity, bool include_run) const {
+    std::vector<std::string> l(lane.size());
+    for (size_t i = 0; i < lane.size(); i++) {
+        l[i] = std::to_string(capacity[i]) + ":";
+        for (int x : lane[i]) l[i] += char('A' + x);
+    }
+    std::sort(l.begin(), l.end());
+    std::string k = std::to_string(u) + "|" + std::to_string(cur) + "|";
+    for (auto& x : l) k += x + '/';
+    if (include_run) {
+        k += last;
+        k += std::to_string(run);
+    }
+    return k;
+}
+
 void Simulator::bump(State& s, char op) const {
     if (s.last == op) s.run++;
     else {
