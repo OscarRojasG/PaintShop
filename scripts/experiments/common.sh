@@ -43,4 +43,7 @@ csv_select() {
 # Configuration of the beam search selected on the validation set (notebooks/validation.ipynb; see
 # beam_tuning.sh): bound of the guide, weight of the transitions and tie-break. Used by every experiment that runs the
 # proposed beam search, including the start of the LNS.
-BEAM="--guide frag --tr-weight 0.4 --tie-break random:1"
+# Up to experiments-v9 (local lane symmetry): "--guide frag --tr-weight 0.4 --tie-break random:1", with seeds 1-5 (the
+# results in the files without the suffix _full). With full lane symmetry the calibration was repeated (beam_tuning.sh
+# tune-full) and selected the deterministic tie-break fill: one run per instance, results in the files *_full.csv.
+BEAM="--guide frag --tr-weight 0.4 --tie-break fill --symmetry full"
