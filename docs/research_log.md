@@ -508,3 +508,9 @@ mean time per run: LCBS (w = 0.4) width 100: 0.13 s, 300: 0.38, 1k: 1.34, 3k: 4.
 (bound, 6) on the 170 validation main instances, M 500: 0.11 s, 1.5k: 0.33, 5k: 1.23, 15k: 4.1, 50k: 14.1, 150k: 41.4,
 300k: 79.8. Log-log interpolation gives M = 583, 1,668, 5,387, 16,313, 57,392, 183,527; rounded to two significant
 digits for `epping.sh curve-full`: 580, 1700, 5400, 16000, 57000, 180000.
+
+### 2026-12-04 18:35 — v11: beam main, small widths and other sets done
+
+`beam.sh main`, `small`, `other` (v11, TIMING=1, pinned, computo-01): all valid, costs identical to the v10 runs
+(*_full.csv) on every pair (340, 3,950, 1,240); time ratio v10/v11 2.66 (main), 1.76 (small widths), 2.64 (other).
+Main set: width 1k 5,535 (1.14 s), 10k 5,321 (13.1 s); other sets: 19,657 (1.21 s), 18,998 (14.1 s).
