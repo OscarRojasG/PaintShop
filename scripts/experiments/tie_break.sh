@@ -16,4 +16,4 @@ RULES=(progress key generation fill cost-high random:1 random:2 random:3 random:
             for b in 1000 10000; do echo "beam $f --beta $b $conf"; done
         done
     done
-} | run tie_break/benchmark_tie_break.csv
+} | run tie_break/benchmark_tie_break_full.csv  # benchmark_tie_break.csv: up to v9 (local symmetry)
