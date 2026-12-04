@@ -19,13 +19,13 @@ namespace paintshop {
 
 namespace {
 
-// Compact node of the window DP (the full State would use too much memory).
+// Node of the window DP. A node superseded by a cheaper path to the same key is marked dead and skipped when popped.
 struct Node {
-    int u, cur, cost;
-    std::vector<std::string> lane;
+    State s;
     int parent;
     char op;
     int ln;
+    bool dead = false;
 };
 
 }  // namespace
@@ -50,25 +50,9 @@ Result EppingSolver::solve(const Instance& I) {
         }
         return k;
     };
-    auto to_node = [&](const State& t, int par, char op, int ln) {
-        Node n{t.u, t.cur, t.cost, std::vector<std::string>(I.L), par, op, ln};
-        for (int i = 0; i < I.L; i++)
-            for (int x : t.lane[i]) n.lane[i] += char(x);
-        return n;
-    };
-    auto to_state = [&](const Node& n) {
-        State t;
-        t.u = n.u;
-        t.cur = n.cur;
-        t.cost = n.cost;
-        t.lane.assign(I.L, {});
-        for (int i = 0; i < I.L; i++)
-            for (char x : n.lane[i]) t.lane[i].push_back(x);
-        return t;
-    };
 
     State cur_state;
-    cur_state.lane = I.init;
+    cur_state.lane = to_lanes(I.init);
     S.greedy_retrieve(cur_state);
     long long total_expanded = 0;
     int windows = 0, truncated = 0;
@@ -81,7 +65,7 @@ Result EppingSolver::solve(const Instance& I) {
         State r = cur_state;
         r.moves.clear();
         r.out.clear();
-        nodes.push_back(to_node(r, -1, 0, -1));
+        nodes.push_back({r, -1, 0, -1});
         best[key(r)] = 0;
         dq.push_back(0);
         long long expanded = 0;
@@ -92,8 +76,8 @@ Result EppingSolver::solve(const Instance& I) {
         while (!dq.empty()) {
             int id = dq.front();
             dq.pop_front();
-            State s = to_state(nodes[id]);
-            if (best[key(s)] != id) continue;
+            if (nodes[id].dead) continue;  // a cheaper path to its key was found
+            State s = nodes[id].s;
             if (is_terminal(s) && target == I.N) continue;  // finished
             if (++expanded > M) {
                 trunc = true;
@@ -102,10 +86,14 @@ Result EppingSolver::solve(const Instance& I) {
             auto push = [&](State t, char op, int ln, int parent_cost) {
                 std::string k = key(t);
                 auto it = best.find(k);
-                if (it != best.end() && nodes[it->second].cost <= t.cost) return;
+                if (it != best.end() && nodes[it->second].s.cost <= t.cost) return;
                 int nid = nodes.size();
-                nodes.push_back(to_node(t, id, op, ln));
-                best[k] = nid;
+                if (it != best.end()) {
+                    nodes[it->second].dead = true;
+                    it->second = nid;
+                } else
+                    best.emplace(std::move(k), nid);
+                nodes.push_back({std::move(t), id, op, ln});
                 if (t.cost == parent_cost) dq.push_front(nid);
                 else dq.push_back(nid);
             };
@@ -118,7 +106,7 @@ Result EppingSolver::solve(const Instance& I) {
             else
                 for (int i = 0; i < I.L; i++) order.push_back(i);
             if (s.u < target) {
-                std::set<std::pair<int, std::deque<int>>> tried;
+                std::set<std::pair<int, Lane>> tried;
                 for (int i : order)
                     if ((int)s.lane[i].size() < I.W[i] && tried.insert({I.W[i], s.lane[i]}).second) {
                         State t = s;
@@ -127,7 +115,7 @@ Result EppingSolver::solve(const Instance& I) {
                         push(t, 'S', i, s.cost);
                     }
             }
-            std::set<std::pair<int, std::deque<int>>> triedR;
+            std::set<std::pair<int, Lane>> triedR;
             for (int i : order)
                 if (!s.lane[i].empty() && triedR.insert({I.W[i], s.lane[i]}).second) {
                     State t = s;
@@ -147,12 +135,12 @@ Result EppingSolver::solve(const Instance& I) {
         int max_progress = -1;
         bool any_terminal = false;
         for (auto& [k, id] : best)
-            if (is_terminal(to_state(nodes[id]))) any_terminal = true;
+            if (is_terminal(nodes[id].s)) any_terminal = true;
         // Progress: cars stored (or, in the last window, cars retrieved).
         auto progress = [&](const State& s) { return target < I.N ? s.u : s.u * 1000 - S.fill(s); };
-        for (auto& [k, id] : best) max_progress = std::max(max_progress, progress(to_state(nodes[id])));
+        for (auto& [k, id] : best) max_progress = std::max(max_progress, progress(nodes[id].s));
         for (auto& [k, id] : best) {
-            const State s = to_state(nodes[id]);
+            const State& s = nodes[id].s;
             bool term = any_terminal ? is_terminal(s) : progress(s) == max_progress;
             if (!term) continue;
             int tr = lane_transitions(s);

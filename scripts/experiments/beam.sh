@@ -21,7 +21,7 @@
 #             set the seeds change the total by 0.1-0.3 %).
 #
 # Usage (current): scripts/experiments/beam.sh main|other|small|main-small|ablation|curve
-#   main, other, small: as above, one run per instance (files *_full.csv); main-small runs main, then small.
+#   main, other, small: as above, one run per instance (files *_v11.csv; *_full.csv: the same with experiments-v10, slower code); main-small runs main, then small.
 #   ablation: as above (none and lb with their best configuration of tune-full, w = 0.4 and fill), plus the guide
 #             without bound and without transitions (none, w = 0).
 #   curve:    as above, on the four sets with one run per instance, in one file.
@@ -53,9 +53,9 @@ curve() {
 }
 
 case "${1:-}" in
-main) beams "1000 10000" "$MAIN" | TIMING=1 run beam/beam_quadratic_full.csv ;;
-other) beams "1000 10000" "${OTHER_SETS[@]}" | TIMING=1 run beam/beam_other_sets_full.csv ;;
-small) beams "1 3 10 30 100" "$SETS" | TIMING=1 run beam/beam_small_widths_full.csv ;;
+main) beams "1000 10000" "$MAIN" | TIMING=1 run beam/beam_quadratic_v11.csv ;;
+other) beams "1000 10000" "${OTHER_SETS[@]}" | TIMING=1 run beam/beam_other_sets_v11.csv ;;
+small) beams "1 3 10 30 100" "$SETS" | TIMING=1 run beam/beam_small_widths_v11.csv ;;
 main-small)  # main, then small, in one job (both with the timing protocol). Broken in experiments-v10 (relative $0
     # after the cd of common.sh); fixed afterwards, not used by the reported runs (main and small ran separately).
     "$ROOT/scripts/experiments/beam.sh" main
@@ -72,9 +72,9 @@ ablation)
         CONF=$(sed -E 's/--tr-weight [^ ]+/--tr-weight 0.001/' <<< "$BEAM") beams "1000 10000" "$SETS"
         CONF=$(sed -E 's/--guide [a-z]+/--guide none/; s/--tr-weight [^ ]+/--tr-weight 0/' <<< "$BEAM") \
             beams "1000 10000" "$SETS"
-    } | run ablation/beam_ablation_full.csv
+    } | run ablation/beam_ablation_v11.csv
     ;;
 curve)  # the four sets, one run per instance (deterministic tie-break)
-    curve 1 "$MAIN" "${OTHER_SETS[@]}" | TIMING=0 PINNED="${PINNED:-20}" run beam/quality_time_all_sets_full.csv ;;
+    curve 1 "$MAIN" "${OTHER_SETS[@]}" | TIMING=0 PINNED="${PINNED:-20}" run beam/quality_time_all_sets_v11.csv ;;
 *) echo "usage: $0 main|other|small|main-small|ablation|curve" >&2; exit 2 ;;
 esac

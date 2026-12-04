@@ -6,7 +6,7 @@
 # repeat the experiments with full symmetry, into new files. From experiments-v9, full symmetry also generates the
 # successors in canonical lane order, so the search is invariant to the numbering of the lanes (tests/invariance.py);
 # the files *_full.csv / epping_full_benchmark.csv (v6-v8, index order) are superseded by *_full_canon.csv /
-# epping_full_canon_benchmark.csv.
+# epping_full_canon_benchmark.csv. From experiments-v11 (same results, faster implementation): *_v11.csv.
 #
 #   benchmark-full: the configuration selected on validation-full, (bound, 6), M = 50000, with full symmetry, on the
 #               four sets of the benchmark, with the timing protocol (TIMING=1). Only the selected configuration.
@@ -37,7 +37,7 @@ case "${1:-}" in
     benchmark-full)
         for f in $(instances "$MAIN" "${OTHER_SETS[@]}"); do
             echo "epping $f --select bound --window 6 --max-states 50000 --symmetry full"
-        done | TIMING=1 TIMEOUT=30m run epping/epping_full_canon_benchmark.csv
+        done | TIMING=1 TIMEOUT=30m run epping/epping_benchmark_v11.csv
         exit 0
         ;;
     curve)
@@ -56,7 +56,7 @@ case "${1:-}" in
             for m in 500 1500 5000 15000 50000 150000 300000; do
                 echo "epping $f --select bound --window 6 --max-states $m --symmetry full"
             done
-        done | TIMING=0 PINNED="${PINNED:-20}" TIMEOUT=30m run epping/validation_budget_fit_full_canon.csv
+        done | TIMING=0 PINNED="${PINNED:-20}" TIMEOUT=30m run epping/validation_budget_fit_v11.csv
         exit 0
         ;;
     curve-full)
@@ -67,7 +67,7 @@ case "${1:-}" in
             for m in $EPPING_M; do
                 echo "epping $f --select bound --window 6 --max-states $m --symmetry full"
             done
-        done | TIMING=0 PINNED="${PINNED:-20}" TIMEOUT=30m run epping/quality_time_all_sets_full_canon.csv
+        done | TIMING=0 PINNED="${PINNED:-20}" TIMEOUT=30m run epping/quality_time_all_sets_v11.csv
         exit 0
         ;;
     *) echo "usage: $0 validation|validation-full|benchmark|benchmark-other|benchmark-full|curve|budget-fit-full|curve-full" >&2

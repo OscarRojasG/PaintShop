@@ -42,7 +42,7 @@ void apply_ids(const State& after, int u_before, const Move& d, Ids& ids) {
 void replay(const Instance& I, const Simulator& S, const std::vector<Move>& dec, std::vector<State>& snaps,
             std::vector<Ids>& ids_at) {
     State s;
-    s.lane = I.init;
+    s.lane = to_lanes(I.init);
     Ids ids(I.L);
     int next = I.N;
     for (int l = 0; l < I.L; l++)
@@ -201,7 +201,7 @@ Result LnsSolver::solve(const Instance& I) {
             for (const Node& nd : nodes) {
                 const State& s = nd.s;
                 if (s.u < I.N && S.can_store(s)) {
-                    std::set<std::pair<int, std::deque<int>>> tried;
+                    std::set<std::pair<int, Lane>> tried;
                     for (int l = 0; l < I.L; l++)
                         if ((int)s.lane[l].size() < I.W[l]) {
                             // Identical lanes are interchangeable only when car identities do not matter.
@@ -216,7 +216,7 @@ Result LnsSolver::solve(const Instance& I) {
                         }
                 }
                 if (S.can_retrieve(s)) {
-                    std::set<std::deque<int>> triedR;
+                    std::set<Lane> triedR;
                     for (int l = 0; l < I.L; l++)
                         if (!s.lane[l].empty()) {
                             if (to_end && !triedR.insert(s.lane[l]).second) continue;

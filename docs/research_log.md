@@ -479,3 +479,24 @@ The selected method is deterministic: one run per instance, no seeds.
 `epping.sh benchmark-full` (experiments-v9, job 24087): total 31,533, -0.27 % vs the reported run with local
 symmetry (31,618) and -0.12 % vs v8 (31,570); by set -1.01 % to +1.16 % vs local. Time 5.89 h (local 4.92 h, +20 %).
 Epping's numbers in the paper change by a few tenths of a percent.
+
+### 2026-12-04 — experiments-v11: early stop and faster implementation (same results)
+
+Changes that keep every result identical (cost, solution; for Epping also windows, truncations and expanded states),
+checked against experiments-v10 on 48 instances x 5 beam configurations and 32 instances x 3 Epping configurations
+(0 differences), regression 83/83, invariance test OK:
+- Beam search: stops at the first level with a complete state (every state of a level has u + cost = level, so later
+  complete states cost more; suggested in the paper session); duplicates skip the evaluation (same key, same level,
+  so same cost and score: the replacement branch was dead); fill cached per candidate; tie-break rule precomputed;
+  hash table reserved. Identical lanes in retrievals now collapsed by (capacity, content), as in stores (no effect on
+  the benchmark: all its lanes have equal capacity).
+- State: lanes stored inline (struct Lane, up to 31 cars, colors 1..255) instead of std::deque<int>: copying a state
+  no longer allocates per lane (a third of the beam search time went to deque copies and frees).
+- Epping: nodes hold the State instead of strings converted back and forth, and a node superseded by a cheaper path
+  is marked dead instead of recomputing its key when popped. Same algorithm (same search order, dominance, budget,
+  selection); only the data structures changed, as for the beam search, so that both are implemented with the same
+  care.
+Speed-up vs v10: beam search 3.2-5.5x (width 30k: 247 -> 66 s), Epping 2.3-3.5x (peak memory with M = 300k: 1.15 ->
+1.77 GB). Every timed result is repeated with v11 (files *_v11.csv); the v10 timed runs (main, small, other, curve,
+Epping budget fit) are superseded. The tie-break sensitivity (costs only) ran with v10 and stands, since the costs are
+identical.

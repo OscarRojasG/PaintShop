@@ -163,7 +163,7 @@ Result SimulatedAnnealingSolver::solve(const Instance& I) {
     // Full solution: the decoder's operations plus the forced greedy retrievals.
     Simulator S(I);
     State full;
-    full.lane = I.init;
+    full.lane = to_lanes(I.init);
     S.greedy_retrieve(full);
     for (auto [o, lane] : ops) {
         if (o == 'S') S.store(full, lane);

@@ -34,6 +34,7 @@ struct Candidate {
     std::string key;
     int order;           // generation order within the level (parents in beam order, then lanes, store first)
     uint64_t rank_hash;  // seeded hash of the key (random tie-break)
+    int fill;            // cars in the buffer (tie-break "fill")
     State state;
     int parent;  // index in the decision trace of the state it was expanded from (-1 = root)
     char op;
@@ -78,16 +79,31 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
     };
     // Strict total order on the candidates: score, then the tie-break criterion, then the state key. It makes the
     // selected set unique, independent of the standard library.
+    enum class TB { progress, key, generation, fill, cost_high, random };
+    const TB tb_rule = random_tb ? TB::random
+                       : tb == "progress" ? TB::progress
+                       : tb == "generation" ? TB::generation
+                       : tb == "fill" ? TB::fill
+                       : tb == "cost-high" ? TB::cost_high
+                                         : TB::key;
     auto better = [&](const Candidate& a, const Candidate& b) {
         if (a.score != b.score) return a.score < b.score;
-        if (tb == "progress" && a.state.u != b.state.u) return a.state.u > b.state.u;
-        if (tb == "generation") return a.order < b.order;
-        if (tb == "fill") {
-            int fa = S.fill(a.state), fb = S.fill(b.state);
-            if (fa != fb) return fa < fb;
+        switch (tb_rule) {
+        case TB::progress:
+            if (a.state.u != b.state.u) return a.state.u > b.state.u;
+            break;
+        case TB::generation: return a.order < b.order;
+        case TB::fill:
+            if (a.fill != b.fill) return a.fill < b.fill;
+            break;
+        case TB::cost_high:
+            if (a.state.cost != b.state.cost) return a.state.cost > b.state.cost;
+            break;
+        case TB::random:
+            if (a.rank_hash != b.rank_hash) return a.rank_hash < b.rank_hash;
+            break;
+        case TB::key: break;
         }
-        if (tb == "cost-high" && a.state.cost != b.state.cost) return a.state.cost > b.state.cost;
-        if (random_tb && a.rank_hash != b.rank_hash) return a.rank_hash < b.rank_hash;
         return a.key < b.key;
     };
 
@@ -104,7 +120,7 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
 
     std::vector<Decision> trace;
     State root;
-    root.lane = I.init;
+    root.lane = to_lanes(I.init);
     S.greedy_retrieve(root);
     std::vector<State> beam{root};
     std::vector<int> beam_trace{-1};
@@ -112,39 +128,36 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
     while (!beam.empty()) {
         std::vector<Candidate> cand;
         std::unordered_map<std::string, int> seen;  // key -> position in cand
-        // Duplicate detection: among states with the same key (same future), keep the one with the lowest score,
-        // i.e. the lowest cost (bound and transitions depend only on the key).
+        // Duplicate detection: among states with the same key (same future), keep the first one generated.
+        seen.reserve(2 * I.L * beam.size());
         auto add = [&](State&& t, int parent, char op, int lane) {
             if (!S.viable(t)) return;
-            double sc = score(t);
             std::string key = full_sym ? t.canonical_key(I.W, S.run_cap > 0) : t.key(S.run_cap > 0);
-            auto it = seen.find(key);
-            if (it == seen.end()) {
-                seen.emplace(key, (int)cand.size());
-                uint64_t rh = random_tb ? seeded_hash(key) : 0;
-                int order = (int)cand.size();
-                cand.push_back({sc, std::move(key), order, rh, std::move(t), parent, op, lane});
-            } else if (sc < cand[it->second].score) {
-                Candidate& c = cand[it->second];
-                c.score = sc;
-                c.state = std::move(t);
-                c.parent = parent;
-                c.op = op;
-                c.lane = lane;
-            }
+            // Every state of a level has u + cost = level, and states with the same key have the same u: a duplicate
+            // has the same cost, and so the same score, as the state already kept, which stays (the first one).
+            auto [it, inserted] = seen.try_emplace(key, (int)cand.size());
+            if (!inserted) return;
+            uint64_t rh = random_tb ? seeded_hash(key) : 0;
+            int order = (int)cand.size();
+            int fl = tb_rule == TB::fill ? S.fill(t) : 0;
+            cand.push_back({score(t), std::move(key), order, rh, fl, std::move(t), parent, op, lane});
         };
+        // Early stop: every state of a level has u + cost = level, so the complete states of this level (all of the
+        // same cost) cost less than any complete state of a later level. The search stops at the first level with a
+        // complete state and returns the first one in beam order: the same cost and solution as expanding until the
+        // beam is empty (up to experiments-v10).
+        for (size_t b = 0; b < beam.size(); b++)
+            if (S.done(beam[b])) {
+                bestc = beam[b].cost;
+                best_trace = beam_trace[b];
+                break;
+            }
+        if (best_trace != -2) break;
         for (size_t b = 0; b < beam.size(); b++) {
             const State& s = beam[b];
-            if (S.done(s)) {
-                if (s.cost < bestc) {
-                    bestc = s.cost;
-                    best_trace = beam_trace[b];
-                }
-                continue;
-            }
             // Store: one representative lane per class of identical lanes (same capacity and content).
             if (s.u < I.N && S.can_store(s)) {
-                std::set<std::pair<int, std::deque<int>>> tried;
+                std::set<std::pair<int, Lane>> tried;
                 for (int i = 0; i < I.L; i++)
                     if ((int)s.lane[i].size() < I.W[i]) {
                         auto k = std::make_pair(I.W[i], s.lane[i]);
@@ -157,12 +170,11 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
                     }
             }
             // Retrieve (greedy retrievals were already applied, so this always changes the color).
-            std::set<std::deque<int>> triedR;
+            std::set<std::pair<int, Lane>> triedR;  // identical lanes: same capacity and content
             if (S.can_retrieve(s))
                 for (int i = 0; i < I.L; i++)
                     if (!s.lane[i].empty()) {
-                        if (triedR.count(s.lane[i])) continue;
-                        triedR.insert(s.lane[i]);
+                        if (!triedR.insert({I.W[i], s.lane[i]}).second) continue;
                         State t = s;
                         S.retrieve(t, i);
                         S.greedy_retrieve(t);
@@ -227,7 +239,7 @@ Result BeamSearchSolver::solve(const Instance& I) {
     Simulator R(I);
     R.run_cap = p_.run_cap;
     State best;
-    best.lane = I.init;
+    best.lane = to_lanes(I.init);
     R.greedy_retrieve(best);
     for (const Move& d : decisions) {
         if (d.op == 'S') R.store(best, d.lane);
