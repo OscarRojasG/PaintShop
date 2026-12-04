@@ -470,6 +470,6 @@ is below every seed); then lb w = 0.4 fill +0.54 %, frag progress +0.61 %. w = 0
 every set (frag, random), inside the range (0.3: +1.2 %, 0.5: +0.8 %): no extension. Best per bound (ablation of the
 guide): frag 0.4 fill, lb 0.4 fill (+0.54 %), none 0.4 fill (+2.29 %).
 With local symmetry the deterministic rules were 2.0-2.6 % behind random at 1k (fill +2.02 %); with full symmetry they
-gain much more than random (fill -3.4 %, random -1.4 %): with local symmetry the permutations of a state tie exactly
+gain much more than random (fill -3.4 %, random -1.4 %). Likely reason (not verified): with local symmetry the permutations of a state tie exactly
 and a deterministic rule keeps or drops them together, while the random hash of the (non-canonical) key splits them.
 The selected method is deterministic: one run per instance, no seeds.
