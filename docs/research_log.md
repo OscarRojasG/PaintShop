@@ -514,3 +514,14 @@ digits for `epping.sh curve-full`: 580, 1700, 5400, 16000, 57000, 180000.
 `beam.sh main`, `small`, `other` (v11, TIMING=1, pinned, computo-01): all valid, costs identical to the v10 runs
 (*_full.csv) on every pair (340, 3,950, 1,240); time ratio v10/v11 2.66 (main), 1.76 (small widths), 2.64 (other).
 Main set: width 1k 5,535 (1.14 s), 10k 5,321 (13.1 s); other sets: 19,657 (1.21 s), 18,998 (14.1 s).
+
+### 2026-12-04 19:25 — v11: Epping benchmark, ablation and flow done
+
+- `epping.sh benchmark-full` (v11, timed, computo-09): 790 runs, all valid; cost and expanded states identical to the
+  v9 run (epping_full_canon_benchmark.csv) on all 790 instances; total 31,533, 12.1 s per run (v9/v11 time 2.21).
+- `beam.sh ablation` (v11, 7,900 runs, all valid), four sets, total cost at width 1k / 10k, vs the full method
+  (frag, w = 0.4: 25,192 / 24,319): lb w = 0.4 25,287 / 24,391 (+0.38 / +0.30 %); none w = 0.4 25,728 / 24,720
+  (+2.13 / +1.65 %); frag w = 0.001 26,852 / 25,906 (+6.6 / +6.5 %); frag w = 0 31,112 / 29,421 (+23.5 / +21.0 %);
+  none w = 0 36,397 / 33,935 (+44.5 / +39.5 %).
+- `flow.sh` (v11, 6,320 runs, all valid): no cap 25,192 / 24,319 (longest run 51 / 53); cap 20: 25,641 / 24,614
+  (+1.8 / +1.2 %); cap 10: 25,716 / 24,706 (+2.1 / +1.6 %); cap 5: 27,091 / 25,789 (+7.5 / +6.0 %).
