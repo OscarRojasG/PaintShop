@@ -19,6 +19,20 @@ std::string State::key(bool include_run) const {
     return k;
 }
 
+std::vector<int> State::canonical_order(const std::vector<int>& capacity) const {
+    // Lane indices in the order of the lanes in canonical_key (same comparator). Ties (identical lanes) keep index
+    // order, which does not matter: identical lanes give identical successors.
+    std::vector<int> ord(lane.size());
+    for (int i = 0; i < (int)ord.size(); i++) ord[i] = i;
+    auto less = [&](int a, int b) {
+        if (capacity[a] != capacity[b])
+            return std::to_string(capacity[a]) + ":" < std::to_string(capacity[b]) + ":";
+        return std::lexicographical_compare(lane[a].begin(), lane[a].end(), lane[b].begin(), lane[b].end());
+    };
+    std::stable_sort(ord.begin(), ord.end(), less);
+    return ord;
+}
+
 std::string State::canonical_key(const std::vector<int>& capacity, bool include_run) const {
     // The key lists the lanes as "<capacity>:<colors>/" in increasing string order. The lanes are sorted by index
     // with a comparator equivalent to that string order (no string per lane): lanes of equal capacity compare by

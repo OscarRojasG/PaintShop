@@ -109,19 +109,27 @@ Result EppingSolver::solve(const Instance& I) {
                 if (t.cost == parent_cost) dq.push_front(nid);
                 else dq.push_back(nid);
             };
+            // Lanes in index order (local) or in canonical order (full). With full symmetry the successors, and so the
+            // first of several equal-cost paths to a state (the one kept), do not depend on the numbering of the lanes:
+            // the whole search, and the half window executed, is invariant to it. One representative lane per class of
+            // identical lanes (same capacity and content).
+            std::vector<int> order;
+            if (full_sym) order = s.canonical_order(I.W);
+            else
+                for (int i = 0; i < I.L; i++) order.push_back(i);
             if (s.u < target) {
-                std::set<std::deque<int>> tried;
-                for (int i = 0; i < I.L; i++)
-                    if ((int)s.lane[i].size() < I.W[i] && tried.insert(s.lane[i]).second) {
+                std::set<std::pair<int, std::deque<int>>> tried;
+                for (int i : order)
+                    if ((int)s.lane[i].size() < I.W[i] && tried.insert({I.W[i], s.lane[i]}).second) {
                         State t = s;
                         Wn.store(t, i);
                         Wn.greedy_retrieve(t);
                         push(t, 'S', i, s.cost);
                     }
             }
-            std::set<std::deque<int>> triedR;
-            for (int i = 0; i < I.L; i++)
-                if (!s.lane[i].empty() && triedR.insert(s.lane[i]).second) {
+            std::set<std::pair<int, std::deque<int>>> triedR;
+            for (int i : order)
+                if (!s.lane[i].empty() && triedR.insert({I.W[i], s.lane[i]}).second) {
                     State t = s;
                     Wn.retrieve(t, i);
                     Wn.greedy_retrieve(t);
