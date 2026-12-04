@@ -429,3 +429,25 @@ local at the same configuration: -0.24 % for (bound, 6) and between -0.52 % and 
 truncated window: 76 % -> 68 % for (bound, 6). Fixing the symmetry of the port changes Epping very little: its
 limitation is the rolling horizon, not the budget. Benchmark with full symmetry, (bound, 6) only, timed:
 `epping.sh benchmark-full` (experiments-v8, job 24080).
+
+### 2026-12-04 — LCBS: full vs local lane symmetry (E2)
+
+`symmetry.sh curve` (experiments-v6, job 24076; 198 validation instances of subset25.txt, widths 100-30k, seeds
+1-5, PINNED 20). Full is better at every width and on every set: -1.2 to -1.5 % in total at equal width, with a time
+ratio that falls from 1.54 (width 100) to 1.17 (30k). At equal time (full interpolated at the mean time of local):
+-0.90 % at that of local 1k and -1.06 % at that of local 10k; by set -0.41 to -1.99 % (1k) and -0.75 to -2.38 % (10k),
+rectangular the largest. Full stays (the rule: unless clearly worse at equal time). Local symmetry was our own
+deviation and is not reported in the paper (no ablation); this file is kept as an internal record.
+
+### 2026-12-04 — Epping: successors in canonical lane order
+
+Epping with full symmetry was still not invariant to the numbering of the lanes: several equal-cost paths reach the
+same end state of a window, the DP keeps the first one generated (lanes in index order), and only the first half of
+the path is executed, so the next window starts from different buffers (seen even without truncation, e.g. 46 vs 45
+and 42 vs 38 on renumbered copies). The thesis leaves these ties arbitrary. With --symmetry full the successors are
+now generated in the canonical lane order (that of the canonical key), so the whole search is invariant to lane
+renumbering, as LCBS is; neither is invariant to renumbering the colors. Identical lanes are now collapsed by
+(capacity, content) instead of content only (no effect on the benchmark: all its lanes have equal capacity).
+tests/invariance.py checks this on renumbered copies of instances of the four sets (and copies with unequal
+capacities). The Epping chain with full symmetry is redone with this version (selection on validation, benchmark,
+then M fit and curve); the v8 benchmark (job 24080) is superseded.

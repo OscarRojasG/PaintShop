@@ -36,6 +36,7 @@ struct State {
     // Key with full lane symmetry: the lanes, each tagged with its capacity, in sorted order, so that states that
     // differ only by a permutation of lanes of equal capacity get the same key (Epping 2004, Sec. 7.2.2).
     std::string canonical_key(const std::vector<int>& capacity, bool include_run) const;
+    std::vector<int> canonical_order(const std::vector<int>& capacity) const;
 };
 
 // Transition model shared by the greedy heuristics, the beam search and the rolling-horizon DP.

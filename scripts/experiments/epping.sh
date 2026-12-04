@@ -3,7 +3,10 @@
 #
 # Lane symmetry: the runs up to experiments-v5 used local symmetry (then the only one implemented); Epping keeps the
 # lanes in lexicographic order (full symmetry, Sec. 7.2.2), which is now the default of the solver. The modes *-full
-# repeat the experiments with full symmetry, into new files.
+# repeat the experiments with full symmetry, into new files. From experiments-v9, full symmetry also generates the
+# successors in canonical lane order, so the search is invariant to the numbering of the lanes (tests/invariance.py);
+# the files *_full.csv / epping_full_benchmark.csv (v6-v8, index order) are superseded by *_full_canon.csv /
+# epping_full_canon_benchmark.csv.
 #
 #   benchmark-full: the configuration selected on validation-full, (bound, 6), M = 50000, with full symmetry, on the
 #               four sets of the benchmark, with the timing protocol (TIMING=1). Only the selected configuration.
@@ -27,13 +30,13 @@
 source "$(dirname "$0")/common.sh"
 case "${1:-}" in
     validation) SET=(instances/validation); OUT=epping/validation_epping_all_sets.csv; SYM=local ;;
-    validation-full) SET=(instances/validation); OUT=epping/validation_epping_all_sets_full.csv; SYM=full ;;
+    validation-full) SET=(instances/validation); OUT=epping/validation_epping_all_sets_full_canon.csv; SYM=full ;;
     benchmark) SET=("$MAIN"); OUT=epping/epping_quadratic.csv; SYM=local; export TIMING=1 ;;  # reported times
     benchmark-other) SET=("${OTHER_SETS[@]}"); OUT=epping/epping_other_sets.csv; SYM=local; export TIMING=1 ;;
     benchmark-full)
         for f in $(instances "$MAIN" "${OTHER_SETS[@]}"); do
             echo "epping $f --select bound --window 6 --max-states 50000 --symmetry full"
-        done | TIMING=1 TIMEOUT=30m run epping/epping_full_benchmark.csv
+        done | TIMING=1 TIMEOUT=30m run epping/epping_full_canon_benchmark.csv
         exit 0
         ;;
     curve)
