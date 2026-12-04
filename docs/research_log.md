@@ -525,3 +525,11 @@ Main set: width 1k 5,535 (1.14 s), 10k 5,321 (13.1 s); other sets: 19,657 (1.21 
   none w = 0 36,397 / 33,935 (+44.5 / +39.5 %).
 - `flow.sh` (v11, 6,320 runs, all valid): no cap 25,192 / 24,319 (longest run 51 / 53); cap 20: 25,641 / 24,614
   (+1.8 / +1.2 %); cap 10: 25,716 / 24,706 (+2.1 / +1.6 %); cap 5: 27,091 / 25,789 (+7.5 / +6.0 %).
+
+### 2026-12-04 19:50 — v11: Epping quality/time curve done
+
+`epping.sh curve-full` with EPPING_M = 580 1700 5400 16000 57000 180000 (v11, PINNED 20, computo-01): 4,740 runs, all
+valid, 1 h 14 min. Mean time Epping / beam search (w = 0.4, widths 100 ... 30k): main set 0.93-1.04, imbalanced
+0.97-1.04, rectangular 1.02-1.13, filled 0.80-0.91 (one M per width for all sets, fitted on the main set). No
+adjustment of M needed. Main set cost 7,887 ... 6,705 for M = 580 ... 180k, above the beam search at width 100 (5,863);
+the same on the other three sets. This completes the v11 reruns.
