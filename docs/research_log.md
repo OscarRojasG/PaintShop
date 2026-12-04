@@ -473,3 +473,9 @@ With local symmetry the deterministic rules were 2.0-2.6 % behind random at 1k (
 gain much more than random (fill -3.4 %, random -1.4 %). Likely reason (not verified): with local symmetry the permutations of a state tie exactly
 and a deterministic rule keeps or drops them together, while the random hash of the (non-canonical) key splits them.
 The selected method is deterministic: one run per instance, no seeds.
+
+### 2026-12-04 — Epping v9 benchmark ((bound, 6), timed)
+
+`epping.sh benchmark-full` (experiments-v9, job 24087): total 31,533, -0.27 % vs the reported run with local
+symmetry (31,618) and -0.12 % vs v8 (31,570); by set -1.01 % to +1.16 % vs local. Time 5.89 h (local 4.92 h, +20 %).
+Epping's numbers in the paper change by a few tenths of a percent.
