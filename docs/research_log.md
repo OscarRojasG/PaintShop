@@ -451,3 +451,12 @@ renumbering, as LCBS is; neither is invariant to renumbering the colors. Identic
 tests/invariance.py checks this on renumbered copies of instances of the four sets (and copies with unequal
 capacities). The Epping chain with full symmetry is redone with this version (selection on validation, benchmark,
 then M fit and curve); the v8 benchmark (job 24080) is superseded.
+
+### 2026-12-04 — Epping v9 (canonical lane order) on validation
+
+`epping.sh validation-full` (experiments-v9, job 24085): the selected configuration is again (bound, 6) (31,529; then
+bound 8 +1.2 %, every other +4.0 % or more); best per set as before (bound 8 on the initially filled set, +1.5 %).
+Against the v6-v8 run (index order): between -0.26 % and +0.41 % per configuration, +0.15 % for (bound, 6); per
+instance 198 better / 385 equal / 207 worse (noise without direction, as expected from a change of tie-breaking).
+Truncated runs 68 %. The timed benchmark (job 24087), launched before this result on the assumption that the
+selection would not change, stands.
