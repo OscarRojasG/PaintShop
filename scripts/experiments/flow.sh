@@ -17,4 +17,4 @@ for f in $(instances "$SETS"); do
             for K in 0 20 10 5; do echo "beam $f --beta $b ${BEAM/random:1/random:$s} --run-cap $K"; done
         done
     done
-done | run flow/beam_run_cap_full.csv  # beam_run_cap.csv: up to v9 (local symmetry)
+done | run flow/beam_run_cap_v11.csv  # beam_run_cap.csv: up to v9 (local symmetry)

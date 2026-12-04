@@ -1,6 +1,9 @@
 #pragma once
 
-#include <deque>
+#include <algorithm>
+#include <cstdint>
+#include <cstring>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -14,13 +17,48 @@ struct Move {
     int lane;
 };
 
+// Content of one lane, front to back, stored inline (no allocation): copying a state copies its lanes as plain bytes.
+// Same interface and order (lexicographic) as the std::deque<int> it replaces. Colors 1..255, at most MAX cars.
+struct Lane {
+    static constexpr int MAX = 31;
+    uint8_t n = 0;
+    uint8_t a[MAX];
+
+    Lane() = default;
+    template <class It>
+    Lane(It b, It e) {
+        for (; b != e; ++b) push_back(*b);
+    }
+    bool empty() const { return n == 0; }
+    int size() const { return n; }
+    int front() const { return a[0]; }
+    int back() const { return a[n - 1]; }
+    void push_back(int c) {
+        if (n >= MAX || c < 0 || c > 255) throw std::runtime_error("Lane: capacity or color out of range");
+        a[n++] = (uint8_t)c;
+    }
+    void pop_front() { std::memmove(a, a + 1, --n); }
+    const uint8_t* begin() const { return a; }
+    const uint8_t* end() const { return a + n; }
+    bool operator<(const Lane& o) const { return std::lexicographical_compare(begin(), end(), o.begin(), o.end()); }
+    bool operator==(const Lane& o) const { return n == o.n && std::memcmp(a, o.a, n) == 0; }
+};
+
+// Lanes of a state from the initial content of an instance.
+template <class Lanes>
+std::vector<Lane> to_lanes(const Lanes& init) {
+    std::vector<Lane> v;
+    for (auto& d : init) v.emplace_back(d.begin(), d.end());
+    return v;
+}
+
 // Search state of the fully flexible variant: next car to store, lane contents, color of the last car that left,
 // and the number of color changes so far.
 struct State {
     int u = 0;     // number of cars of the input sequence already stored
     int cur = 0;   // color of the last car that left the buffer (0 = none)
     int cost = 0;  // color changes so far (the first car counts as a change)
-    std::vector<std::deque<int>> lane;
+    std::vector<Lane> lane;
     char last = 0;  // type of the current exclusive run ('S' or 'R')
     int run = 0;    // length of the current exclusive run
 

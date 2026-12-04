@@ -48,7 +48,7 @@ void retrieve_one(const Instance& I, State& s, const Simulator& S) {
 int PaperGreedySolver::algorithm2(const Instance& I, State* out) {
     Simulator S(I);
     State s;
-    s.lane = I.init;
+    s.lane = to_lanes(I.init);
     while (!S.done(s)) {
         bool all_have = true;
         for (auto& d : s.lane)
@@ -65,7 +65,7 @@ int PaperGreedySolver::algorithm2(const Instance& I, State* out) {
 int PaperGreedySolver::algorithm3(const Instance& I, double Fl, double Fu, State* out) {
     Simulator S(I);
     State s;
-    s.lane = I.init;
+    s.lane = to_lanes(I.init);
     double C = I.total_capacity();
     int guard = 0;
     while (!S.done(s)) {
@@ -119,7 +119,7 @@ Result PaperGreedySolver::solve(const Instance& I) {
 int FillRateGreedySolver::run(const Instance& I, double Fu, double Fl, State* out) {
     Simulator S(I);
     State s;
-    s.lane = I.init;
+    s.lane = to_lanes(I.init);
     int cap = I.total_capacity();
     bool storing = true;
     while (!S.done(s)) {
