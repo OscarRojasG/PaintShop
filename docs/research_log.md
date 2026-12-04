@@ -500,3 +500,11 @@ Speed-up vs v10: beam search 3.2-5.5x (width 30k: 247 -> 66 s), Epping 2.3-3.5x 
 1.77 GB). Every timed result is repeated with v11 (files *_v11.csv); the v10 timed runs (main, small, other, curve,
 Epping budget fit) are superseded. The tie-break sensitivity (costs only) ran with v10 and stands, since the costs are
 identical.
+
+### 2026-12-04 17:45 — v11: LCBS curve and Epping budget fit done
+
+`beam.sh curve` (9,480 runs) and `epping.sh budget-fit-full` (1,190 runs), v11, PINNED=20, all valid. Main set,
+mean time per run: LCBS (w = 0.4) width 100: 0.13 s, 300: 0.38, 1k: 1.34, 3k: 4.5, 10k: 16.1, 30k: 50.1; Epping
+(bound, 6) on the 170 validation main instances, M 500: 0.11 s, 1.5k: 0.33, 5k: 1.23, 15k: 4.1, 50k: 14.1, 150k: 41.4,
+300k: 79.8. Log-log interpolation gives M = 583, 1,668, 5,387, 16,313, 57,392, 183,527; rounded to two significant
+digits for `epping.sh curve-full`: 580, 1700, 5400, 16000, 57000, 180000.
