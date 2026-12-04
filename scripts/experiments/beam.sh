@@ -56,9 +56,10 @@ case "${1:-}" in
 main) beams "1000 10000" "$MAIN" | TIMING=1 run beam/beam_quadratic_full.csv ;;
 other) beams "1000 10000" "${OTHER_SETS[@]}" | TIMING=1 run beam/beam_other_sets_full.csv ;;
 small) beams "1 3 10 30 100" "$SETS" | TIMING=1 run beam/beam_small_widths_full.csv ;;
-main-small)  # main, then small, in one job (both with the timing protocol)
-    "$0" main
-    "$0" small
+main-small)  # main, then small, in one job (both with the timing protocol). Broken in experiments-v10 (relative $0
+    # after the cd of common.sh); fixed afterwards, not used by the reported runs (main and small ran separately).
+    "$ROOT/scripts/experiments/beam.sh" main
+    "$ROOT/scripts/experiments/beam.sh" small
     ;;
 ablation)
     # Each bound with its best configuration on validation (tune-full: w = 0.4, fill for none and lb), the selected
