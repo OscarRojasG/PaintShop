@@ -460,3 +460,16 @@ Against the v6-v8 run (index order): between -0.26 % and +0.41 % per configurati
 instance 198 better / 385 equal / 207 worse (noise without direction, as expected from a change of tie-breaking).
 Truncated runs 68 %. The timed benchmark (job 24087), launched before this result on the assumption that the
 selection would not change, stands.
+
+### 2026-12-04 — LCBS calibration with full lane symmetry (width 1k)
+
+`beam_tuning.sh tune-full` (experiments-v7, job 24079; 237,000 runs, 790 validation instances; 235.5 CPU hours,
+11.9 h on one node with 20 processes; preliminary scan 2.9 CPU hours). Selection by the rule (lowest total):
+**frag, w = 0.4, tie-break fill** (25,190). Random (mean of 5 seeds) is +0.06 % (25,205; seeds 25,198-25,215, so fill
+is below every seed); then lb w = 0.4 fill +0.54 %, frag progress +0.61 %. w = 0.4 is the best w of every bound and of
+every set (frag, random), inside the range (0.3: +1.2 %, 0.5: +0.8 %): no extension. Best per bound (ablation of the
+guide): frag 0.4 fill, lb 0.4 fill (+0.54 %), none 0.4 fill (+2.29 %).
+With local symmetry the deterministic rules were 2.0-2.6 % behind random at 1k (fill +2.02 %); with full symmetry they
+gain much more than random (fill -3.4 %, random -1.4 %): with local symmetry the permutations of a state tie exactly
+and a deterministic rule keeps or drops them together, while the random hash of the (non-canonical) key splits them.
+The selected method is deterministic: one run per instance, no seeds.
