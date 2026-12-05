@@ -70,6 +70,7 @@ Result AStarSolver::solve(const Instance& I) {
     if (h0 >= UB) {
         r.add("cost", UB);
         r.add("optimal", 1);
+        r.add("ub_proven", 1);
         r.add("states", 0);
         r.add_fixed("time", timer.elapsed(), 2);
         return r;
