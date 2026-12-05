@@ -6,7 +6,11 @@ Code and experimental results for the **paint shop problem with a multi-lane FIF
 A sequence of N cars arrives at the paint shop and passes through a buffer of L FIFO lanes. At every step, either the
 next car is stored at the back of a lane that is not full, or the car at the front of a non-empty lane is sent to
 the paint shop. The goal is to minimize the number of color changes in the output sequence (the first car counts as
-a change). The full formulation is in [docs/formulation.md](docs/formulation.md).
+a change). The full formulation is in [docs/formulation.md](docs/formulation.md), and an illustrated guide to the
+problem, the methods and the code in [docs/visual_guide.md](docs/visual_guide.md).
+
+![One moment of the process: the remaining input sequence, a buffer of three FIFO lanes and the output so far. S
+stores the next car at the back of a lane; R sends the front car of a lane to the paint shop.](docs/figures/problem.svg)
 
 The proposed method, LCBS, is a deterministic **beam search** over the full operation space, guided by a
 fragmentation lower bound and the color transitions inside the lanes. On the 790 public instances of Stappert et al.
@@ -35,10 +39,10 @@ instances/      benchmark instances (stappert2026/: the four sets of Stappert et
 experiments/    raw results of every experiment (one line per run) and the figures generated from them (figures/)
 scripts/
   experiments/    one script per experiment, writing to experiments/
-  utils/          instance generators
+  utils/          instance generators, drawing of solutions and the figures of the visual guide
 notebooks/      analysis notebooks (tables and figures) and their helpers
 tests/          regression and invariance tests
-docs/           problem formulation, research log and references
+docs/           problem formulation, visual guide (figures in figures/), research log and references
 ```
 
 ## Installation
@@ -96,6 +100,13 @@ forced greedy retrievals) with `--solution-out FILE`, and any solution file can 
 ```bash
 build/paintshop beam instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix --solution-out sol.csv
 build/paintshop verify instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix sol.csv   # valid=1 cost=...
+```
+
+A solution file can also be drawn over time: when every car is stored, how it moves forward in its lane and when it
+is painted (see the [visual guide](docs/visual_guide.md#3-what-a-good-schedule-looks-like)):
+
+```bash
+python scripts/utils/plot_solution.py instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix sol.csv -o sol.svg
 ```
 
 New instances (e.g. longer sequences for scalability experiments) can be generated with the procedure of Stappert
