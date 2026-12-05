@@ -4,21 +4,6 @@
 
 namespace paintshop {
 
-std::string State::key(bool include_run) const {
-    std::string k;
-    k.reserve(256);
-    k += std::to_string(u) + "|" + std::to_string(cur) + "|";
-    for (auto& d : lane) {
-        for (int x : d) k += char('A' + x);
-        k += '/';
-    }
-    if (include_run) {
-        k += last;
-        k += std::to_string(run);
-    }
-    return k;
-}
-
 std::vector<int> State::canonical_order(const std::vector<int>& capacity) const {
     // Lane indices in the order of the lanes in canonical_key (same comparator). Ties (identical lanes) keep index
     // order, which does not matter: identical lanes give identical successors.
@@ -152,13 +137,6 @@ int max_exclusive_run(const std::vector<Move>& moves) {
         mx = std::max(mx, run);
     }
     return mx;
-}
-
-std::vector<int> lane_assignment(const std::vector<Move>& moves) {
-    std::vector<int> a;
-    for (auto& m : moves)
-        if (m.op == 'S') a.push_back(m.lane);
-    return a;
 }
 
 }  // namespace paintshop

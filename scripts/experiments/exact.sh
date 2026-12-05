@@ -9,8 +9,8 @@ source "$(dirname "$0")/common.sh"
 
 OUT=exact/astar_instances.csv
 case "${1:-}" in
-2x2) OUT=exact/astar_2x2_v11.csv; set -- $(instances "$SETS" | grep -E "instance_[0-9]+_2_100_") ;;
-3x3) OUT=exact/astar_3x3_v11.csv; set -- $(instances "$SETS" | grep -E "instance_[0-9]+_3_100_") ;;
+2x2) OUT=exact/astar_2x2.csv; set -- $(instances "$SETS" | grep -E "instance_[0-9]+_2_100_") ;;
+3x3) OUT=exact/astar_3x3.csv; set -- $(instances "$SETS" | grep -E "instance_[0-9]+_3_100_") ;;
 "") echo "usage: $0 2x2|3x3|instance.mix ..." >&2; exit 2 ;;
 esac
 # Upper bound: best cost found by any beam search run on the instance.

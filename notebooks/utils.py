@@ -2,7 +2,8 @@
 <solver>`) into DataFrames, aggregating them per group and per instance set, and formatting the tables.
 
 Every reported total is a sum of group means (the metric of Stappert et al.): runs are first averaged over the seeds
-of the random tie-break, then over the 10 instances of each group, and the group means are summed per set.
+of the random tie-break (calibration only; the selected beam search is deterministic), then over the 10 instances of
+each group, and the group means are summed per set.
 """
 import os
 import re
@@ -52,9 +53,6 @@ def load(*relpaths, **filters):
     fields = pd.DataFrame([instance_fields(p) for p in df["instance"]], index=df.index)
     df = pd.concat([df, fields], axis=1)
     if "tie_break" in df:
-        # cost-low was removed: it is identical to progress (every state of a level of the beam search has
-        # u + cost = level, see the comparator in src/solvers/beam_search.cpp), so its runs are left out.
-        df = df[df["tie_break"] != "cost-low"]
         df["seed"] = df["tie_break"].str.extract(r"random:(\d+)", expand=False).fillna(0).astype(int)
         df["rule"] = df["tie_break"].str.replace(r":\d+$", "", regex=True)
     if "valid" in df:
@@ -86,11 +84,6 @@ def group_means(df, by, value="cost", dataset="quadratic_buffer"):
     g = g.loc[sorted(g.index, key=_group_order)]
     g.loc["Sum"] = g.sum()
     return g
-
-
-def per_seed_totals(df, by, value="cost"):
-    """set_totals for each seed separately: columns (by..., seed)."""
-    return set_totals(df, by + ["seed"], value)
 
 
 def rel(table, ref):
@@ -134,8 +127,7 @@ def bold_min(s):
 
 
 def optima():
-    """{instance path: optimal cost} from the A* runs (2x2 and 3x3). The exact 0-1 search on 2x2 is a cross-check: it
-    gives the same optimum on all 120 instances (see the optimality section of benchmark.ipynb)."""
+    """{instance path: optimal cost} from the A* runs (2x2 and 3x3)."""
     return load("exact/astar_2x2.csv", "exact/astar_3x3.csv", optimal=1).set_index("instance")["cost"].to_dict()
 
 

@@ -53,7 +53,6 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
     const std::string& tb = p_.tie_break;
     const bool random_tb = tb.rfind("random:", 0) == 0;
     const uint64_t seed = random_tb ? std::stoull(tb.substr(7)) : 0;
-    const bool full_sym = p_.symmetry == "full";
     auto seeded_hash = [&](const std::string& k) {  // FNV-1a, seeded (portable)
         uint64_t h = 1469598103934665603ULL ^ (seed * 0x9E3779B97F4A7C15ULL);
         for (unsigned char c : k) {
@@ -67,11 +66,11 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
     S.record = false;
     SuffixColors suffix = suffix_colors(I);
 
-    const double w_tr = p_.tr_weight >= 0 ? p_.tr_weight : (h == "lbtr" || h == "fragtr") ? 1e-3 : 0;
+    const double w_tr = p_.tr_weight;
     auto score = [&](const State& s) -> double {
         int tr = lane_transitions(s);
         int lb = 0;
-        if (h == "frag" || h == "fragtr") lb = fragmentation_bound(I, suffix, s);
+        if (h == "frag") lb = fragmentation_bound(I, suffix, s);
         else if (h != "none") lb = remaining_colors_bound(I, suffix, s);
         double v = s.cost + lb;
         v += w_tr * tr;
@@ -107,17 +106,6 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
         return a.key < b.key;
     };
 
-    // Optional per-level diagnostics (--stats-out): ties at the cut of the beam and diversity of the kept states.
-    FILE* stats = nullptr;
-    int level = 0;
-    if (!p_.stats_out.empty()) {
-        stats = std::fopen(p_.stats_out.c_str(), "w");
-        if (!stats) throw std::runtime_error("cannot write " + p_.stats_out);
-        std::fprintf(stats,
-                     "level,candidates,kept,tie_size,tie_kept,distinct_parents,distinct_ancestors10,distinct_u,"
-                     "distinct_u_cur,perm_dups\n");
-    }
-
     std::vector<Decision> trace;
     State root;
     root.lane = to_lanes(I.init);
@@ -128,11 +116,12 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
     while (!beam.empty()) {
         std::vector<Candidate> cand;
         std::unordered_map<std::string, int> seen;  // key -> position in cand
-        // Duplicate detection: among states with the same key (same future), keep the first one generated.
+        // Duplicate detection: among states with the same canonical key (same future up to a permutation of lanes),
+        // keep the first one generated.
         seen.reserve(2 * I.L * beam.size());
         auto add = [&](State&& t, int parent, char op, int lane) {
             if (!S.viable(t)) return;
-            std::string key = full_sym ? t.canonical_key(I.W, S.run_cap > 0) : t.key(S.run_cap > 0);
+            std::string key = t.canonical_key(I.W, S.run_cap > 0);
             // Every state of a level has u + cost = level, and states with the same key have the same u: a duplicate
             // has the same cost, and so the same score, as the state already kept, which stays (the first one).
             auto [it, inserted] = seen.try_emplace(key, (int)cand.size());
@@ -185,32 +174,6 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
         int k = std::min((int)cand.size(), p_.beta);
         std::nth_element(cand.begin(), cand.begin() + (k - 1), cand.end(), better);
         std::sort(cand.begin(), cand.begin() + k, better);
-        if (stats) {
-            // Ties at the cut: candidates with the score of the last kept one; diversity of the kept states.
-            double cut = cand[k - 1].score;
-            int tie_size = 0, tie_kept = 0;
-            for (int x = 0; x < (int)cand.size(); x++)
-                if (cand[x].score == cut) {
-                    tie_size++;
-                    tie_kept += x < k;
-                }
-            // Ancestors 10 levels back: a beam that descends from few branches has few distinct ancestors.
-            std::set<int> parents, us, ancestors;
-            std::set<std::pair<int, int>> ucur;
-            std::set<std::string> canon;  // kept states up to a permutation of lanes of equal capacity
-            for (int x = 0; x < k; x++) {
-                canon.insert(cand[x].state.canonical_key(I.W, S.run_cap > 0));
-                parents.insert(cand[x].parent);
-                int a = cand[x].parent;
-                for (int d = 1; d < 10 && a >= 0; d++) a = trace[a].parent;
-                ancestors.insert(a);
-                us.insert(cand[x].state.u);
-                ucur.insert({cand[x].state.u, cand[x].state.cur});
-            }
-            std::fprintf(stats, "%d,%zu,%d,%d,%d,%zu,%zu,%zu,%zu,%zu\n", level, cand.size(), k, tie_size, tie_kept,
-                         parents.size(), ancestors.size(), us.size(), ucur.size(), k - canon.size());
-        }
-        level++;
         beam.clear();
         beam_trace.clear();
         for (int x = 0; x < k; x++) {
@@ -219,7 +182,6 @@ int BeamSearchSolver::search(const Instance& I, std::vector<Move>& decisions) {
             beam.push_back(std::move(cand[x].state));
         }
     }
-    if (stats) std::fclose(stats);
     if (best_trace == -2) throw std::runtime_error("beam: no solution found");
 
     decisions.clear();
@@ -233,8 +195,6 @@ Result BeamSearchSolver::solve(const Instance& I) {
     const std::string& h = p_.guide;
     std::vector<Move> decisions;
     const int bestc = search(I, decisions);
-    const double w_tr = p_.tr_weight >= 0 ? p_.tr_weight : (h == "lbtr" || h == "fragtr") ? 1e-3 : 0;
-
     // Rebuild the best solution by replaying its decisions with the forced greedy retrievals.
     Simulator R(I);
     R.run_cap = p_.run_cap;
@@ -249,19 +209,13 @@ Result BeamSearchSolver::solve(const Instance& I) {
     bool valid = best.cost == bestc && R.done(best) && verify_output(I, best, bestc) &&
                  evaluate_solution(I, best.moves) == bestc;
 
-    if (!p_.assignment_out.empty()) {
-        FILE* fo = std::fopen(p_.assignment_out.c_str(), "w");
-        for (int a : lane_assignment(best.moves)) std::fprintf(fo, "%d ", a);
-        std::fprintf(fo, "\n");
-        std::fclose(fo);
-    }
     if (!p_.solution_out.empty()) write_solution(p_.solution_out, best.moves);
 
     Result r;
     r.add("beta", p_.beta);
     r.add("guide", h);
     char w_buf[32];
-    std::snprintf(w_buf, sizeof w_buf, "%g", w_tr);
+    std::snprintf(w_buf, sizeof w_buf, "%g", p_.tr_weight);
     r.add("tr_weight", std::string(w_buf));
     r.add("run_cap", p_.run_cap);
     r.add("tie_break", p_.tie_break);
@@ -269,7 +223,6 @@ Result BeamSearchSolver::solve(const Instance& I) {
     r.add("valid", valid);
     r.add_fixed("time", timer.elapsed(), 2);
     r.add("max_run", max_exclusive_run(best.moves));
-    r.add("symmetry", p_.symmetry);
     return r;
 }
 

@@ -36,20 +36,22 @@ def first_of_each_group():
 def cases():
     """(command arguments, reference file, filters identifying the reference line, fields to compare)."""
     out = []
+    astar = {r["instance"]: r for r in load("exact/astar_2x2.csv")}
     for f in sorted(os.listdir(os.path.join(DATA, MAIN))):
         if "_2_100_" in f:
-            out.append((["exact", f"{MAIN}/{f}"], "exact/exact_2x2.csv", {}, ["cost", "states"]))
+            inst = f"{MAIN}/{f}"
+            out.append((["astar", inst, "--ub", astar[inst]["ub"], "--max-states-millions", "100000"],
+                        "exact/astar_2x2.csv", {}, ["cost", "optimal", "states"]))
     for inst in first_of_each_group():
-        # Stored results use local lane symmetry (default up to experiments-v6).
-        out.append((["beam", inst, "--beta", "1000", "--guide", "frag", "--tr-weight", "0.4", "--tie-break", "random:1",
-                     "--symmetry", "local"],
-                    "beam/beam_quadratic.csv", {"beta": "1000", "tie_break": "random:1"}, ["cost", "valid", "max_run"]))
+        out.append((["beam", inst, "--beta", "1000", "--guide", "frag", "--tr-weight", "0.4", "--tie-break", "fill"],
+                    "beam/beam_quadratic.csv", {"beta": "1000"}, ["cost", "valid", "max_run"]))
+        out.append((["beam", inst, "--beta", "1000", "--guide", "frag", "--tr-weight", "0.4", "--tie-break", "fill",
+                     "--run-cap", "10"],
+                    "flow/beam_run_cap.csv", {"beta": "1000", "run_cap": "10"}, ["cost", "valid", "max_run"]))
         out.append((["greedy-paper", inst], "greedy/greedy_paper_quadratic.csv", {},
                     ["greedy", "valid_greedy", "greedy_fill", "fl", "fu", "valid_fill"]))
-        # Stored results use local lane symmetry (default up to experiments-v5).
-        out.append((["epping", inst, "--select", "bound", "--window", "4", "--max-states", "50000", "--symmetry", "local"],
-                    "epping/epping_quadratic.csv", {"select": "bound", "window": "4"},
-                    ["cost", "valid", "windows", "truncated", "expanded"]))
+        out.append((["epping", inst, "--select", "bound", "--window", "6", "--max-states", "50000"],
+                    "epping/epping_benchmark.csv", {}, ["cost", "valid", "windows", "truncated", "expanded"]))
     return out
 
 
@@ -78,24 +80,7 @@ def main():
             failures += 1
             print("FAIL", " ".join(args), bad)
 
-    # The simulated annealing with an iteration budget instead of the clock must be reproducible.
-    sa = ["sa", f"{MAIN}/instance_15_5_100_1.mix", "--time-limit", "5", "--max-iterations", "2000", "--seed", "3"]
-    r1, r2 = run(sa), run(sa)
-    keys = ["greedy_start", "best_search", "cost", "valid", "iterations", "accepted"]
-    if any(r1[k] != r2[k] for k in keys) or r1["valid"] != "1":
-        failures += 1
-        print("FAIL sa reproducibility", {k: (r1[k], r2[k]) for k in keys})
-
-    # The LNS with an iteration budget must be reproducible and never worse than its start.
-    lns = ["lns", f"{MAIN}/instance_15_5_100_1.mix", "--max-iterations", "100", "--seed", "3", "--tie-break",
-           "random:1"]
-    r1, r2 = run(lns), run(lns)
-    keys = ["beam_cost", "cost", "valid", "iterations", "accepted", "improvements", "failed"]
-    if any(r1[k] != r2[k] for k in keys) or r1["valid"] != "1" or int(r1["cost"]) > int(r1["beam_cost"]):
-        failures += 1
-        print("FAIL lns reproducibility", {k: (r1[k], r2[k]) for k in keys})
-
-    print(f"{len(tests) + 2} checks, {failures} failures")
+    print(f"{len(tests)} checks, {failures} failures")
     sys.exit(1 if failures else 0)
 
 

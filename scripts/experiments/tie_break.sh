@@ -11,4 +11,4 @@ for t in "${RULES[@]}"; do
     for f in $(instances "$SETS"); do
         for b in 1000 10000; do echo "beam $f --beta $b $conf"; done
     done
-done | run tie_break/benchmark_tie_break_full.csv
+done | run tie_break/benchmark_tie_break.csv

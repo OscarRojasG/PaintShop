@@ -2,13 +2,11 @@
 lanes are renumbered (capacities and initial contents permuted together). Physically these copies are the same
 problem.
 
-Checks Epping (--symmetry full) and the beam search (--symmetry full, fixed tie-break seed) on instances of the four
-benchmark sets, plus copies with unequal lane capacities (not present in the benchmark) to exercise the capacity
-part of the canonical order. Epping with --symmetry local is run as a control: it is not invariant, so the test
-reports how many of its instances change (it does not fail on them).
+Checks Epping and the beam search (both with full lane symmetry) on instances of the four benchmark sets, plus copies
+with unequal lane capacities (not present in the benchmark) to exercise the capacity part of the canonical order.
 
 Usage (from the repository root, after building):  python tests/invariance.py [--jobs N] [--perms K] [--per-set N]
-Takes about 15 minutes with 8 processes.
+Takes about 10 minutes with 8 processes.
 """
 import argparse
 import os
@@ -26,9 +24,8 @@ BIN = os.path.join(ROOT, "build", "paintshop")
 DATA = str(settings.DATA_DIR)
 SETS = ["quadratic_buffer", "rectangular_buffer", "imbalanced_color_distributions", "initially_filled_buffer"]
 SOLVERS = {
-    "epping-full": ["epping", "--select", "bound", "--window", "6", "--max-states", "50000", "--symmetry", "full"],
-    "epping-local": ["epping", "--select", "bound", "--window", "6", "--max-states", "50000", "--symmetry", "local"],
-    "beam-full": ["beam", "--beta", "100", "--symmetry", "full", "--tie-break", "random:1"],
+    "epping": ["epping", "--select", "bound", "--window", "6", "--max-states", "50000"],
+    "beam": ["beam", "--beta", "100", "--tie-break", "random:1"],
 }
 
 
@@ -103,7 +100,7 @@ def main():
         print(f"{s}: {len(changed)}/{len(groups)} instances change under lane renumbering")
         for g in changed[:5]:
             print("   ", os.path.basename(g[0]), [res[(s, f)] for f in g])
-        if s.endswith("full") and changed:
+        if changed:
             failed = True
     print("FAIL" if failed else "OK")
     sys.exit(1 if failed else 0)
