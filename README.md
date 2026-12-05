@@ -8,23 +8,19 @@ next car is stored at the back of a lane that is not full, or the car at the fro
 the paint shop. The goal is to minimize the number of color changes in the output sequence (the first car counts as
 a change). The full formulation is in [docs/formulation.md](docs/formulation.md).
 
-The proposed method is a deterministic **beam search** over the full operation space, guided by a fragmentation lower
-bound. On the 790 public instances of Stappert et al. it improves on every method of the paper, and it is compared
-with exact optima, with an adaptation of Epping's (2004) rolling-horizon dynamic programming and with a simulated
-annealing over lane assignments.
+The proposed method, LCBS, is a deterministic **beam search** over the full operation space, guided by a
+fragmentation lower bound and the color transitions inside the lanes. On the 790 public instances of Stappert et al.
+it improves on every method of the paper, and it is compared with exact optima and with an adaptation of Epping's
+(2004) rolling-horizon dynamic programming.
 
 ## Methods
 
 | Solver | Description |
 |---|---|
-| `beam` | **Proposed.** Beam search over store/retrieve decisions with forced greedy retrievals, duplicate detection and lane symmetry. Nodes are ranked by cost + fragmentation bound + 10⁻³ · transitions inside the lanes (`--guide fragtr`). Other guides are kept for the ablation. |
-| `lns` | Large neighborhood search (contributed in pull request #1). Starts from the beam search; each iteration removes a window of consecutive decisions and rebuilds it with a narrow beam search that must reach the same buffer state at the end of the window, with every car in the same position, so the rest of the solution is kept. Repairs that are not worse are accepted. |
-| `sa` | Simulated annealing over the lane assignment of every car. Each assignment is decoded by a dynamic program that finds its best retrieval schedule, so the representation is complete. |
-| `epping` | Rolling-horizon exact DP adapted from Epping (2004, ch. 8) to the fully flexible variant. |
+| `beam` | **Proposed (LCBS).** Beam search over store/retrieve decisions with forced greedy retrievals, duplicate detection and full lane symmetry (states that differ only by a permutation of lanes are merged). Nodes are ranked by cost + fragmentation bound + 0.4 · transitions inside the lanes, then by the number of cars in the buffer (`--guide frag --tr-weight 0.4 --tie-break fill`, the defaults). The other guides and tie-breaks are used by the calibration and the ablation. |
+| `epping` | Rolling-horizon exact DP adapted from Epping (2004, ch. 8) to the fully flexible variant, with full lane symmetry. |
 | `greedy-paper` | Greedy and fill-rate greedy heuristics of Stappert et al. (supplementary material, Appendix J), implemented literally. |
-| `greedy-fill` | Our first reading of the fill-rate greedy, used in the pilot. |
-| `exact` | Exact uniform-cost search with 0-1 costs (2×2 buffers). |
-| `astar` | Exact A* with the fragmentation bound (3×3 buffers). With `--decoder A\|B\|C`, it measures the best cost reachable by restricted lane-assignment decoders. |
+| `astar` | Exact A* with the fragmentation bound, given an upper bound (optima of the 2×2 and 3×3 instances). |
 
 ## Repository structure
 
@@ -39,7 +35,9 @@ instances/      benchmark instances (stappert2026/: the four sets of Stappert et
 experiments/    raw results of every experiment (one line per run) and the figures generated from them (figures/)
 scripts/
   experiments/    one script per experiment, writing to experiments/
-  utils/          maintenance scripts
+  utils/          instance generators
+notebooks/      analysis notebooks (tables and figures) and their helpers
+tests/          regression and invariance tests
 docs/           problem formulation, research log and references
 ```
 
@@ -54,10 +52,10 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ```
 
-The executable is `build/paintshop`. It is compiled with `-march=native` (option `PAINTSHOP_NATIVE`), as the reported
-results were. The solvers are deterministic (the random tie-break is a seeded hash of the state), and the regression
+The executable is `build/paintshop`. It is compiled with `-march=native` by default (option `PAINTSHOP_NATIVE`). The
+solvers are deterministic (the random tie-break of the calibration is a seeded hash of the state), and the regression
 test (`python tests/regression.py`) reproduces the stored results exactly on two machines with different CPUs (the
-server where they were obtained and a workstation).
+cluster where they were obtained and a workstation).
 
 The analysis notebooks need Python with pandas, SciPy, matplotlib and Jupyter:
 
@@ -76,9 +74,9 @@ build/paintshop <solver> <instance.mix> [--option value ...]
 For example:
 
 ```bash
-build/paintshop beam instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix --beta 10000 --guide fragtr
-build/paintshop sa instances/stappert2026/quadratic_buffer/instance_15_6_100_3.mix --time-limit 60 --seed 1
-build/paintshop astar instances/stappert2026/quadratic_buffer/instance_10_3_100_0.mix --ub 40
+build/paintshop beam instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix --beta 10000
+build/paintshop epping instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix --select bound --window 6
+build/paintshop astar instances/stappert2026/quadratic_buffer/instance_10_3_100_0.mix --ub 38
 ```
 
 Run `build/paintshop` without arguments to list every solver and its options. Each run prints one CSV row with the
@@ -86,13 +84,13 @@ instance, the solver and the solver's columns; `build/paintshop header <solver>`
 
 ```
 $ build/paintshop header beam
-instance,solver,beta,guide,run_cap,tie_break,cost,valid,time,max_run
+instance,solver,beta,guide,tr_weight,run_cap,tie_break,cost,valid,time,max_run
 $ build/paintshop beam instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix --beta 300
-instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix,beam,300,fragtr,0,key,35,1,1.43,15
+instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix,beam,300,frag,0.4,0,fill,26,1,0.13,13
 ```
 
 `cost` is the number of color changes and `valid=1` means that the solution was replayed and its cost recomputed
-independently. The beam search, the SA and Epping's DP can write the solution (every operation, including the
+independently. The beam search and Epping's DP can write the solution (every operation, including the
 forced greedy retrievals) with `--solution-out FILE`, and any solution file can be checked independently:
 
 ```bash
@@ -124,7 +122,7 @@ jupyter nbconvert --to notebook --execute --inplace validation.ipynb benchmark.i
 | Notebook | Contents |
 |---|---|
 | `validation.ipynb` | Selection of every configuration on the validation set: preliminary scan and grid of the beam search (bound, transition weight, tie-break), tie-break rules, Epping's DP |
-| `benchmark.ipynb` | Main results against the paper (5 min and 10 h), other sets, per-instance comparison with the published results, optimality gap, ablation of the guide and Epping's DP, tie-break rules, flow continuity (run cap), quality/time curve (`experiments/figures/quality_time.*`) |
+| `benchmark.ipynb` | Main results against the paper (5 min and 10 h), other sets, per-instance comparison with the published results, optimality gap, ablation of the guide, Epping's DP, small widths, flow continuity (run cap), quality/time curves of the beam search and Epping's DP (`experiments/figures/quality_time.*`) |
 
 ### Experiments
 
@@ -146,34 +144,30 @@ echo "DATA_DIR=/path/to/data/PaintShop" > settings.local.env   # then copy insta
 
 | Script | Experiments |
 |---|---|
-| `greedy.sh` | Greedy heuristics of the paper on every set; pilot fill-rate greedy |
-| `beam_tuning.sh` | Calibration of the beam search on the validation set (bound × transition weight × tie-break) |
-| `beam.sh main\|other\|ablation` | Selected beam search, widths 1k and 10k, 5 seeds: main set (timed), other sets, ablation of the bound and the transition weight |
-| `tie_break.sh` | Sensitivity of the results to the tie-break rule (benchmark) |
-| `epping.sh` | Epping's rolling-horizon DP (6 configurations) |
-| `exact.sh` | Exact optima of the 2×2 instances; with `--all` or a list of instances, A* on 3×3 (needs more than 100 GB of memory for 15 colors) |
-| `sa.sh` | Simulated annealing (discarded: preliminary scan only) |
-| `lns.sh` | Large neighborhood search (discarded): preliminary scan, and the final comparison with a wider beam search at the same time |
-| `hybrid.sh` | Beam search followed by simulated annealing (discarded) |
+| `beam_tuning.sh prelim\|tune` | Calibration of the beam search on the validation set (bound × transition weight × tie-break) |
+| `beam.sh main\|other\|small\|ablation\|curve` | Selected beam search: widths 1k and 10k on the main and the other sets (timed), widths 1–100 (timed), ablation of the guide, quality/time curve |
+| `epping.sh validation\|benchmark\|budget-fit\|curve` | Epping's DP: selection of the configuration on the validation set, benchmark (timed), budgets matching the beam search curve, quality/time curve |
+| `greedy.sh` | Greedy heuristics of the paper on every set |
 | `flow.sh` | Longest exclusive run and its cap (exact feasibility pruning, no parameter) |
-| `run_all.sh select\|costs\|timed\|final` | Calibration on the validation set, then the benchmark (except A* on 3×3 and the discarded methods) |
+| `exact.sh 2x2\|3x3` | A* on every 2×2 or 3×3 instance (3×3 needs more than 100 GB of memory for 15 colors) |
+| `tie_break.sh` | Sensitivity of the benchmark results to the tie-break rule (not reported) |
+| `run_all.sh select\|costs\|timed` | Calibration on the validation set, then the benchmark (except A* on 3×3) |
 
 Jobs that fail (error, time or memory limit) are listed in `<output>.csv.failed`.
 
 Times are CPU time of the process (`clock_gettime(CLOCK_PROCESS_CPUTIME_ID)`, see `src/utils/timer.hpp`); the solvers
-are single-threaded. Experiments whose times are reported, or whose results depend on time (the simulated annealing
-stops on CPU time), run with a timing protocol: one process at a time, pinned to one core, on an exclusive machine
+are single-threaded. Experiments whose times are reported run with a timing protocol: one process at a time, pinned to one core, on an exclusive machine
 (`TIMING=1`, see `scripts/experiments/run_jobs.sh`; `SHARD=k/n` splits such an experiment across machines and
-`merge_shards.sh` joins the parts). The reported experiments were run on the nodes of a computing cluster
+`merge_shards.sh` joins the parts). The quality/time curves run 20 processes at a time, each pinned to its own core
+(`PINNED=20`): their times are comparable with each other, not with the timed runs. The reported experiments were run on the nodes of a computing cluster
 (2 × Intel Xeon Gold 6148, GCC 9.4).
 
-The beam search, Epping's DP, the greedy heuristics and the exact methods are deterministic: rerunning them gives the
-same costs. The simulated annealing and the LNS depend on time, so their results vary slightly between machines; in
-both, `--max-iterations` replaces the clock with an iteration count for reproducible runs.
+All the solvers are deterministic: rerunning them gives the same costs.
 
 Ties are broken by a strict total order (score, then the state itself), so the deterministic solvers do not depend
 on the standard library or on the order in which states are generated; `ctest --test-dir build` checks that the
-build reproduces a sample of the stored results. The experiment scripts need GNU tools (`timeout`, `nproc`,
+build reproduces a sample of the stored results, and `python tests/invariance.py` that the beam search and Epping's
+DP give the same cost when the lanes of an instance are renumbered. The experiment scripts need GNU tools (`timeout`, `nproc`,
 `realpath`); on macOS install coreutils, on Windows use WSL.
 
 See [experiments/README.md](experiments/README.md) for the provenance of each result file.

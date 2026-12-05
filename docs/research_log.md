@@ -533,3 +533,16 @@ valid, 1 h 14 min. Mean time Epping / beam search (w = 0.4, widths 100 ... 30k):
 0.97-1.04, rectangular 1.02-1.13, filled 0.80-0.91 (one M per width for all sets, fitted on the main set). No
 adjustment of M needed. Main set cost 7,887 ... 6,705 for M = 580 ... 180k, above the beam search at width 100 (5,863);
 the same on the other three sets. This completes the v11 reruns.
+
+### 2026-12-05 — Repository reduced to the reported experiments
+
+- Result files renamed without version suffixes (`*_v11.csv`, `*_full.csv`, `*_full_canon.csv` -> base names); the
+  superseded files (local symmetry, random tie-break with seeds, v10 timed runs, exact 0-1 search, A* pilot) removed
+  from the tree (recoverable from the tags experiments-v4 ... v11).
+- Scripts keep only the modes that produce the current files (generated job lists checked against every file).
+  Removed: LNS, SA, hybrid, diagnostics, `symmetry.sh` (E2; in tag experiments-v10).
+- C++ keeps `greedy-paper`, `beam`, `epping`, `astar`; removed LNS, SA, exact 0-1 search, the pilot fill-rate greedy,
+  guides fragtr/lbtr, local lane symmetry, --stats-out, --assignment-out, A* decoders. Beam defaults = selected
+  configuration. Output identical to the experiments-v11 binary on 325 sampled runs of every experiment and on A*
+  (cost and expanded states); regression and invariance tests pass.
+- Notebooks read the renamed files and were re-executed; README and experiments/README updated.
