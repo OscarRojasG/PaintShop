@@ -30,11 +30,7 @@ add_executable(paintshop
   src/solvers/factory.cpp
   src/solvers/greedy.cpp
   src/solvers/beam_search.cpp
-  src/solvers/lns.cpp
   src/solvers/epping.cpp
-  src/solvers/lane_assignment_decoder.cpp
-  src/solvers/simulated_annealing.cpp
-  src/solvers/exact_bfs.cpp
   src/solvers/astar.cpp
 )
 target_include_directories(paintshop PRIVATE src)

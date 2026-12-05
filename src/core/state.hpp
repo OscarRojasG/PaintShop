@@ -67,12 +67,11 @@ struct State {
     std::vector<Move> moves;
     std::vector<int> out;
 
-    // Key used for duplicate detection: (u, cur, lanes) and, if include_run, the current exclusive run.
-    // The run only matters when a run cap is active; otherwise two states with the same u, cur and lanes have the
-    // same future and must be merged.
-    std::string key(bool include_run) const;
-    // Key with full lane symmetry: the lanes, each tagged with its capacity, in sorted order, so that states that
-    // differ only by a permutation of lanes of equal capacity get the same key (Epping 2004, Sec. 7.2.2).
+    // Key used for duplicate detection, with full lane symmetry: (u, cur, lanes) with the lanes, each tagged with its
+    // capacity, in sorted order, so that states that differ only by a permutation of lanes of equal capacity get the
+    // same key (Epping 2004, Sec. 7.2.2); if include_run, also the current exclusive run. The run only matters when a
+    // run cap is active; otherwise two states with the same key have the same future and must be merged.
+    // canonical_order: the lane indices in the order of the key.
     std::string canonical_key(const std::vector<int>& capacity, bool include_run) const;
     std::vector<int> canonical_order(const std::vector<int>& capacity) const;
 };
@@ -105,8 +104,5 @@ private:
 
 // Maximum length of an exclusive run of stores or retrievals.
 int max_exclusive_run(const std::vector<Move>& moves);
-
-// Lane of every stored car, in input order.
-std::vector<int> lane_assignment(const std::vector<Move>& moves);
 
 }  // namespace paintshop

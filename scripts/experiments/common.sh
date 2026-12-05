@@ -41,5 +41,6 @@ csv_select() {
 }
 
 # Configuration of the beam search selected on the validation set (beam_tuning.sh, notebooks/validation.ipynb): bound
-# of the guide, weight of the transitions, tie-break and lane symmetry. Deterministic: one run per instance.
-BEAM="--guide frag --tr-weight 0.4 --tie-break fill --symmetry full"
+# of the guide, weight of the transitions and tie-break (full lane symmetry is built in). Deterministic: one run per
+# instance.
+BEAM="--guide frag --tr-weight 0.4 --tie-break fill"

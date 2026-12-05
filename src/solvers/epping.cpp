@@ -40,16 +40,7 @@ Result EppingSolver::solve(const Instance& I) {
     Wn.record = false;
     SuffixColors suffix = suffix_colors(I);
 
-    const bool full_sym = p_.symmetry == "full";
-    auto key = [&](const State& s) {
-        if (full_sym) return s.canonical_key(I.W, false);
-        std::string k = std::to_string(s.u) + "|" + std::to_string(s.cur) + "|";
-        for (auto& d : s.lane) {
-            for (int x : d) k += char('A' + x);
-            k += '/';
-        }
-        return k;
-    };
+    auto key = [&](const State& s) { return s.canonical_key(I.W, false); };  // full lane symmetry
 
     State cur_state;
     cur_state.lane = to_lanes(I.init);
@@ -97,14 +88,10 @@ Result EppingSolver::solve(const Instance& I) {
                 if (t.cost == parent_cost) dq.push_front(nid);
                 else dq.push_back(nid);
             };
-            // Lanes in index order (local) or in canonical order (full). With full symmetry the successors, and so the
-            // first of several equal-cost paths to a state (the one kept), do not depend on the numbering of the lanes:
-            // the whole search, and the half window executed, is invariant to it. One representative lane per class of
-            // identical lanes (same capacity and content).
-            std::vector<int> order;
-            if (full_sym) order = s.canonical_order(I.W);
-            else
-                for (int i = 0; i < I.L; i++) order.push_back(i);
+            // Lanes in canonical order: the successors, and so the first of several equal-cost paths to a state (the
+            // one kept), do not depend on the numbering of the lanes: the whole search, and the half window executed,
+            // is invariant to it. One representative lane per class of identical lanes (same capacity and content).
+            std::vector<int> order = s.canonical_order(I.W);
             if (s.u < target) {
                 std::set<std::pair<int, Lane>> tried;
                 for (int i : order)
@@ -181,7 +168,6 @@ Result EppingSolver::solve(const Instance& I) {
     res.add("windows", windows);
     res.add("truncated", truncated);
     res.add("expanded", total_expanded);
-    res.add("symmetry", p_.symmetry);
     return res;
 }
 

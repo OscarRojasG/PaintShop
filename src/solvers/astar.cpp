@@ -17,8 +17,6 @@ Result AStarSolver::solve(const Instance& I) {
     const int C = I.C, L = I.L, N = I.N;
     const int UB = p_.ub;
     const long long maxst = p_.max_states_millions * 1000000LL;
-    const std::string& dec = p_.decoder;
-    if (dec != "full" && dec != "A" && dec != "B" && dec != "C") throw std::runtime_error("astar: unknown decoder " + dec);
     Timer timer;
 
     SuffixColors suffix = suffix_colors(I);
@@ -59,7 +57,6 @@ Result AStarSolver::solve(const Instance& I) {
     };
 
     Result r;
-    r.add("decoder", dec);
     r.add("ub", UB);
     // Priority queue on f = g + h (small integers): buckets.
     std::vector<std::vector<std::pair<int, S>>> bucket(UB + 2);
@@ -113,100 +110,26 @@ Result AStarSolver::solve(const Instance& I) {
                 best[k] = ng;
                 bucket[nf].push_back({ng, std::move(t)});
             };
-            // Retrieve the front of lane i in t, adding its color change to ng, and apply the greedy retrievals.
-            auto pop_front = [&](S& t, int i, int& ng) {
-                int c = t.lane[i][0] - 'A';
-                t.lane[i].erase(0, 1);
-                ng += (c != t.cur);
-                t.cur = c;
-                norm(t);
-            };
-
-            if (dec == "full") {
-                if (s.u < N) {
-                    std::set<std::string> tried;
-                    for (int i = 0; i < L; i++)
-                        if ((int)s.lane[i].size() < I.W[i] && tried.insert(s.lane[i]).second) {
-                            S t = s;
-                            t.lane[i] += char('A' + I.seq[s.u]);
-                            t.u++;
-                            push(t, g);
-                        }
-                }
-                std::set<std::string> triedR;
-                for (int i = 0; i < L; i++)
-                    if (!s.lane[i].empty() && triedR.insert(s.lane[i]).second) {
-                        S t = s;
-                        int c = t.lane[i][0] - 'A';
-                        t.lane[i].erase(0, 1);
-                        int ng = g + (c != t.cur);
-                        t.cur = c;
-                        push(t, ng);
-                    }
-                continue;
-            }
-
-            // Restricted decoders.
             if (s.u < N) {
                 std::set<std::string> tried;
                 for (int i = 0; i < L; i++)
-                    if (tried.insert(s.lane[i]).second) {
+                    if ((int)s.lane[i].size() < I.W[i] && tried.insert(s.lane[i]).second) {
                         S t = s;
-                        int ng = g;
-                        if (dec == "A") {
-                            if ((int)t.lane[i].size() >= I.W[i]) pop_front(t, i, ng);
-                            t.lane[i] += char('A' + I.seq[t.u]);
-                            t.u++;
-                            push(t, ng);
-                        } else if (dec == "B") {
-                            for (int j = 0;; j++) {
-                                if ((int)t.lane[i].size() < I.W[i]) {
-                                    S t2 = t;
-                                    t2.lane[i] += char('A' + I.seq[t2.u]);
-                                    t2.u++;
-                                    push(t2, ng);
-                                }
-                                if (t.lane[i].empty()) break;
-                                pop_front(t, i, ng);
-                            }
-                        } else {  // C
-                            for (int j = 0;; j++) {
-                                {
-                                    S t2 = t;
-                                    int ng2 = ng;
-                                    if ((int)t2.lane[i].size() >= I.W[i]) pop_front(t2, i, ng2);
-                                    t2.lane[i] += char('A' + I.seq[t2.u]);
-                                    t2.u++;
-                                    push(t2, ng2);
-                                }
-                                int bi = -1, bb = -1, bs = -1;
-                                for (int k = 0; k < L; k++)
-                                    if (!t.lane[k].empty()) {
-                                        int b = 1;
-                                        while (b < (int)t.lane[k].size() && t.lane[k][b] == t.lane[k][0]) b++;
-                                        if (b > bb || (b == bb && (int)t.lane[k].size() > bs)) {
-                                            bb = b;
-                                            bs = t.lane[k].size();
-                                            bi = k;
-                                        }
-                                    }
-                                if (bi < 0) break;
-                                pop_front(t, bi, ng);
-                            }
-                        }
+                        t.lane[i] += char('A' + I.seq[s.u]);
+                        t.u++;
+                        push(t, g);
                     }
             }
             std::set<std::string> triedR;
-            if (s.u == N)
-                for (int i = 0; i < L; i++)
-                    if (!s.lane[i].empty() && triedR.insert(s.lane[i]).second) {
-                        S t = s;
-                        int c = t.lane[i][0] - 'A';
-                        t.lane[i].erase(0, 1);
-                        int ng = g + (c != t.cur);
-                        t.cur = c;
-                        push(t, ng);
-                    }
+            for (int i = 0; i < L; i++)
+                if (!s.lane[i].empty() && triedR.insert(s.lane[i]).second) {
+                    S t = s;
+                    int c = t.lane[i][0] - 'A';
+                    t.lane[i].erase(0, 1);
+                    int ng = g + (c != t.cur);
+                    t.cur = c;
+                    push(t, ng);
+                }
         }
     }
     // Search exhausted below ub: ub is optimal.

@@ -11,4 +11,4 @@ for f in $(instances "$SETS"); do
     for b in 1000 10000; do
         for K in 0 20 10 5; do echo "beam $f --beta $b $BEAM --run-cap $K"; done
     done
-done | run flow/beam_run_cap_v11.csv
+done | run flow/beam_run_cap.csv

@@ -25,15 +25,4 @@ public:
     static int algorithm3(const Instance& I, double Fl, double Fu, State* out = nullptr);
 };
 
-// Our first reading of the fill-rate greedy (used in the pilot, before the supplementary material was available):
-// storing phase until fill >= Fu, retrieving phase until fill <= Fl, best (Fu, Fl) with Fl <= Fu over a 101 x 101 grid.
-class FillRateGreedySolver : public Solver {
-public:
-    std::string name() const override { return "greedy-fill"; }
-    std::vector<std::string> columns() const override { return {"cost", "fu", "fl", "valid", "time"}; }
-    Result solve(const Instance& I) override;
-
-    static int run(const Instance& I, double Fu, double Fl, State* out = nullptr);
-};
-
 }  // namespace paintshop

@@ -26,9 +26,9 @@ beams() {
 conf() { sed -E "$1" <<< "$BEAM"; }
 
 case "${1:-}" in
-main) beams "1000 10000" "$MAIN" | TIMING=1 run beam/beam_quadratic_v11.csv ;;
-other) beams "1000 10000" "${OTHER_SETS[@]}" | TIMING=1 run beam/beam_other_sets_v11.csv ;;
-small) beams "1 3 10 30 100" "$SETS" | TIMING=1 run beam/beam_small_widths_v11.csv ;;
+main) beams "1000 10000" "$MAIN" | TIMING=1 run beam/beam_quadratic.csv ;;
+other) beams "1000 10000" "${OTHER_SETS[@]}" | TIMING=1 run beam/beam_other_sets.csv ;;
+small) beams "1 3 10 30 100" "$SETS" | TIMING=1 run beam/beam_small_widths.csv ;;
 ablation)
     {
         CONF=$(conf 's/--guide [a-z]+/--guide none/') beams "1000 10000" "$SETS"
@@ -36,12 +36,12 @@ ablation)
         CONF=$(conf 's/--tr-weight [^ ]+/--tr-weight 0/') beams "1000 10000" "$SETS"
         CONF=$(conf 's/--tr-weight [^ ]+/--tr-weight 0.001/') beams "1000 10000" "$SETS"
         CONF=$(conf 's/--guide [a-z]+/--guide none/; s/--tr-weight [^ ]+/--tr-weight 0/') beams "1000 10000" "$SETS"
-    } | run ablation/beam_ablation_v11.csv
+    } | run ablation/beam_ablation.csv
     ;;
 curve)
     for w in 0.001 0.4; do
         CONF=$(conf "s/--tr-weight [^ ]+/--tr-weight $w/") beams "100 300 1000 3000 10000 30000" "$MAIN" "${OTHER_SETS[@]}"
-    done | shuf --random-source=<(yes) | TIMING=0 PINNED="${PINNED:-20}" run beam/quality_time_all_sets_v11.csv
+    done | shuf --random-source=<(yes) | TIMING=0 PINNED="${PINNED:-20}" run beam/quality_time_all_sets.csv
     ;;
 *) echo "usage: $0 main|other|small|ablation|curve" >&2; exit 2 ;;
 esac
