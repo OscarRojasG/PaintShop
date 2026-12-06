@@ -28,6 +28,7 @@ symmetry in every file. The results of the pilot are in the git tag `pilot`.
 | `epping/quality_time_all_sets.csv` | epping (bound, 6), six budgets M, four sets, PINNED | `epping.sh curve` |
 | `greedy/greedy_paper_quadratic.csv`, `…_other_sets.csv` | the greedy heuristics of the paper, reimplemented | `greedy.sh` |
 | `exact/astar_2x2.csv`, `exact/astar_3x3.csv` | A* (reported optima), every 2×2 and 3×3 instance, timed; upper bound from LCBS with width 10k | `exact.sh 2x2`, `3x3` |
+| `solutions/` | solution files (every operation) of LCBS 1k and 10k, RH-DP and the A*, `optimal/` and `index.csv` (checked by `scripts/utils/solutions_index.py`) | `solutions.sh lcbs`, `rhdp`; `exact.sh` (A*) |
 | `tie_break/benchmark_tie_break.csv` | beam (frag, w = 0.4) with every tie-break rule, four sets (not reported) | `tie_break.sh` |
 | `symmetry/validation_curve.csv` | beam with local vs full lane symmetry at equal time, subset of the validation set (not reported; it made full symmetry the standard) | `symmetry.sh` in tag `experiments-v10` |
 | `literature/lutz2025/` | results published by Lutz, Stappert et al. | — (see its `SOURCE.md`) |

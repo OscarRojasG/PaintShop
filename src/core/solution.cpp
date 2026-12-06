@@ -12,6 +12,8 @@ void write_solution(const std::string& path, const std::vector<Move>& moves) {
     if (!f) throw std::runtime_error("cannot write solution file: " + path);
     f << "op,lane\n";
     for (auto& m : moves) f << m.op << ',' << m.lane << '\n';
+    f.close();
+    if (!f) throw std::runtime_error("error while writing solution file: " + path);
 }
 
 std::vector<Move> read_solution(const std::string& path) {

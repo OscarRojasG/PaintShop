@@ -155,8 +155,6 @@ Result EppingSolver::solve(const Instance& I) {
         }
     }
 
-    if (!p_.solution_out.empty()) write_solution(p_.solution_out, cur_state.moves);
-
     Result res;
     res.add("select", p_.select);
     res.add("window", w);
@@ -168,6 +166,8 @@ Result EppingSolver::solve(const Instance& I) {
     res.add("windows", windows);
     res.add("truncated", truncated);
     res.add("expanded", total_expanded);
+    // Written after the time is taken, so that the option does not change the measured time.
+    if (!p_.solution_out.empty()) write_solution(p_.solution_out, cur_state.moves);
     return res;
 }
 

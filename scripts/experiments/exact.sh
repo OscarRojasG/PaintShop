@@ -4,6 +4,10 @@
 # (up to ~1.3e9 states, more than 100 GB for 15 colors): the reported runs used TIMING=1 MEMORY_KB=160000000
 # TIMEOUT=8h SHARD=k/2 (two machines with ~190 GB, one process each).
 #
+# Where the A* finds a solution cheaper than the upper bound, it writes it to
+# $EXPERIMENTS_DIR/solutions/astar/<path of the instance under instances/stappert2026>.csv (after the time is taken);
+# elsewhere the bound is optimal and the optimal solution is that of the beam search (solutions.sh lcbs).
+#
 # Usage: scripts/experiments/exact.sh 2x2|3x3|instance.mix ...
 #   2x2, 3x3: every instance of that size (main and other sets: 120 each), with the timing protocol (TIMING=1).
 source "$(dirname "$0")/common.sh"
@@ -21,6 +25,8 @@ for f in "$@"; do
         csv_select "$r" cost "instance=$f" beta=10000 run_cap=0
     done)
     [[ "$ub" =~ ^[0-9]+$ ]] || { echo "no single beam search 10k result for $f" >&2; exit 1; }
-    jobs+="astar $f --ub $ub --max-states-millions 100000"$'\n'
+    sol="$EXPERIMENTS_DIR/solutions/astar/${f#"$SETS"/}"
+    mkdir -p "$(dirname "$sol")"
+    jobs+="astar $f --ub $ub --max-states-millions 100000 --solution-out ${sol%.mix}.csv"$'\n'
 done
 printf "%s" "$jobs" | run "$OUT"

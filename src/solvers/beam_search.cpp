@@ -209,8 +209,6 @@ Result BeamSearchSolver::solve(const Instance& I) {
     bool valid = best.cost == bestc && R.done(best) && verify_output(I, best, bestc) &&
                  evaluate_solution(I, best.moves) == bestc;
 
-    if (!p_.solution_out.empty()) write_solution(p_.solution_out, best.moves);
-
     Result r;
     r.add("beta", p_.beta);
     r.add("guide", h);
@@ -223,6 +221,8 @@ Result BeamSearchSolver::solve(const Instance& I) {
     r.add("valid", valid);
     r.add_fixed("time", timer.elapsed(), 2);
     r.add("max_run", max_exclusive_run(best.moves));
+    // Written after the time is taken, so that the option does not change the measured time.
+    if (!p_.solution_out.empty()) write_solution(p_.solution_out, best.moves);
     return r;
 }
 

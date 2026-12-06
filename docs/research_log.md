@@ -563,3 +563,17 @@ partition, 180 GB per job, MEMORY_KB=160000000, TIMEOUT=8h; 16 h 57 min and 19 h
   +4 % time on one, the same states on the other). Mean (max) time: 12.1 s (18.5 s) with 5 colors, 443 s (715 s)
   with 10, 2,441 s (5,285 s) with 15; at most 1.28e9 expanded states.
 - benchmark.ipynb re-executed: every output identical (it uses only the optima).
+
+### 2026-12-06 — Solution files; compact A*
+
+To publish every reported solution for independent verification (Zenodo), the solvers write their solution with
+`--solution-out` after the time is taken (the beam search and Epping's DP wrote it before; the reported times were
+measured without the option, so they are unaffected), and `write_solution` checks that the file was written.
+The A* now keeps a pointer to the parent of every stored state and rebuilds its solution within the measured time,
+as the other solvers do; its states are packed in a fixed array of 16, 32 or 64 bytes instead of strings, which
+lowers its peak memory from about 111 to 67 bytes per expanded state (3x3, 5 colors) with the same search. Tests:
+regression (98 checks), the A* on every 2x2 instance and the 3x3 instances with 5 colors (same cost, optimality flag
+and expanded states as the reported files; same output with and without `--solution-out`; every rebuilt solution
+accepted by `paintshop verify`), invariance under lane renumbering. Since the A* changed, it is rerun with this
+version (`exact.sh 2x2`, `3x3`) and its files replaced; LCBS and RH-DP are rerun untimed only for their solution files
+(`solutions.sh`).

@@ -94,8 +94,10 @@ instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix,beam,300,frag,0.
 ```
 
 `cost` is the number of color changes and `valid=1` means that the solution was replayed and its cost recomputed
-independently. The beam search and Epping's DP can write the solution (every operation, including the
-forced greedy retrievals) with `--solution-out FILE`, and any solution file can be checked independently:
+independently. Every solver builds its solution within the measured time; the beam search, Epping's DP and the A*
+can also write it (every operation, including the forced greedy retrievals) with `--solution-out FILE`, after the
+time is taken (the A* writes one only when it finds a solution cheaper than its upper bound; otherwise the bound is
+optimal). Any solution file can be checked independently:
 
 ```bash
 build/paintshop beam instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix --solution-out sol.csv

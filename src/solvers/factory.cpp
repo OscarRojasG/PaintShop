@@ -25,7 +25,7 @@ std::string solvers_usage() {
            "  epping         Rolling-horizon DP adapted from Epping (2004), full lane symmetry\n"
            "                   --window W (6)  --max-states M (50000)  --select cost|bound (cost)  --solution-out FILE\n"
            "  astar          Exact A* with the fragmentation bound (lanes of equal capacity)\n"
-           "                   --ub UB (required)  --max-states-millions M (200)\n";
+           "                   --ub UB (required)  --max-states-millions M (200)  --solution-out FILE\n";
 }
 
 std::vector<std::string> solver_columns(const std::string& name) {
@@ -69,10 +69,11 @@ std::unique_ptr<Solver> make_solver(const std::string& name, const Options& opt)
         return std::make_unique<EppingSolver>(p);
     }
     if (name == "astar") {
-        opt.check_allowed({"ub", "max-states-millions"});
+        opt.check_allowed({"ub", "max-states-millions", "solution-out"});
         AStarParams p;
         p.ub = opt.require_int("ub");
         p.max_states_millions = opt.get_long("max-states-millions", p.max_states_millions);
+        p.solution_out = opt.get_string("solution-out", p.solution_out);
         return std::make_unique<AStarSolver>(p);
     }
     throw std::runtime_error("unknown solver: " + name);
