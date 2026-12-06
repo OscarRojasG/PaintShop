@@ -577,3 +577,32 @@ and expanded states as the reported files; same output with and without `--solut
 accepted by `paintshop verify`), invariance under lane renumbering. Since the A* changed, it is rerun with this
 version (`exact.sh 2x2`, `3x3`) and its files replaced; LCBS and RH-DP are rerun untimed only for their solution files
 (`solutions.sh`).
+
+### 2026-12-06 — Scalability in N: instances and script
+
+The benchmark has only N = 100. `instances/scalability/quadratic_buffer/` holds the 10-color 4x4 and 8x8 groups of
+the main set with N = 500 and 1000 (10 instances per group, demand plan `plain`, seeds 1-4; see its SOURCE.md).
+`scalability.sh pilot|lcbs|rhdp` runs the selected LCBS (widths 1k and 10k) and RH-DP on them with the timing
+protocol; `lcbs` and `rhdp` also write the solutions.
+
+Local check on a 4-core workstation (four runs at a time, each pinned to its own core; not the timing protocol):
+every run valid, every solution accepted by `paintshop verify`, the costs of the pilot equal to those of the full
+runs, at most 345 MB per run. Mean cost per group (N = 100: the stored results; the costs are deterministic, so the
+timed runs must give the same):
+
+| Buffer | N | LCBS 1k | LCBS 10k | RH-DP | LCBS 10k vs RH-DP |
+|---|---|---|---|---|---|
+| 4x4 | 100 | 29.3 | 28.1 | 36.8 | −23.6 % |
+| 4x4 | 500 | 137.6 | 129.1 | 182.7 | −29.3 % |
+| 4x4 | 1000 | 273.8 | 257.7 | 367.7 | −29.9 % |
+| 8x8 | 100 | 14.0 | 13.0 | 22.0 | −40.9 % |
+| 8x8 | 500 | 53.7 | 50.1 | 110.6 | −54.7 % |
+| 8x8 | 1000 | 103.0 | 95.0 | 213.2 | −55.4 % |
+
+LCBS 10k is better than RH-DP on each of the 40 instances and never worse than width 1k. From N = 100 to 1000, its
+color changes per car go from 0.281 to 0.258 (4x4) and from 0.130 to 0.095 (8x8), while RH-DP stays at about 0.37 and
+0.22. The running time grows linearly with N. Under the same conditions this machine reproduces the stored costs of
+the N = 100 groups and runs them 1.1 (RH-DP), 1.2-1.3 (LCBS 10k) and 1.6 (LCBS 1k) times faster than the cluster;
+scaled by these ratios, LCBS 10k takes 92-94 ms per car on 4x4 and 290-300 ms on 8x8 (94 and 282 at N = 100), and
+RH-DP 76-85 and 275-284 ms (79 and 305). Estimated CPU time on the cluster: 20 min for the pilot, 1.8 h for `lcbs` and
+1.5 h for `rhdp`; the longest run takes about 5 min, so TIMEOUT=30m is ample. Pending: the timed runs on the cluster.
