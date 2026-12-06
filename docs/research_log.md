@@ -546,3 +546,20 @@ the same on the other three sets. This completes the v11 reruns.
   configuration. Output identical to the experiments-v11 binary on 325 sampled runs of every experiment and on A*
   (cost and expanded states); regression and invariance tests pass.
 - Notebooks read the renamed files and were re-executed; README and experiments/README updated.
+
+### 2026-12-06 11:51 — A* rerun from scratch with the final code
+
+The A* results came from experiments-v4 (3x3) and v5 (2x2), with the upper bound taken as the best cost of any beam
+search run. Rerun with the final code so that every reported result comes from one version, and with a reproducible
+upper bound: the cost of LCBS with width 10k (`exact.sh`, commit f413469; the job logs record its hash before a
+rewrite of the history, e369396, same tree). `exact.sh 2x2` and `3x3` (TIMING=1, 2 shards on computo-01/02, CPU
+partition, 180 GB per job, MEMORY_KB=160000000, TIMEOUT=8h; 16 h 57 min and 19 h 21 min of wall-clock time, 15.1 and
+17.1 CPU hours of A*; the rest is mostly freeing the state table after each instance, outside the timer).
+
+- 2x2: 120 of 120 optimal, same optima and expanded states as before, 4.6 s in total.
+- 3x3: 120 of 120 optimal, same optima as before; the upper bound equals the optimum on 95 instances. On the 110
+  instances whose upper bound did not change, the same expanded states and times within -6 / +5 % (median ratio
+  0.997). The bound changed on 10: lower on 8 (same or fewer states, 1-16 % faster), higher on 2 (+3 % states and
+  +4 % time on one, the same states on the other). Mean (max) time: 12.1 s (18.5 s) with 5 colors, 443 s (715 s)
+  with 10, 2,441 s (5,285 s) with 15; at most 1.28e9 expanded states.
+- benchmark.ipynb re-executed: every output identical (it uses only the optima).
