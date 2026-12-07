@@ -606,3 +606,34 @@ the N = 100 groups and runs them 1.1 (RH-DP), 1.2-1.3 (LCBS 10k) and 1.6 (LCBS 1
 scaled by these ratios, LCBS 10k takes 92-94 ms per car on 4x4 and 290-300 ms on 8x8 (94 and 282 at N = 100), and
 RH-DP 76-85 and 275-284 ms (79 and 305). Estimated CPU time on the cluster: 20 min for the pilot, 1.8 h for `lcbs` and
 1.5 h for `rhdp`; the longest run takes about 5 min, so TIMEOUT=30m is ample. Pending: the timed runs on the cluster.
+
+### 2026-12-07 — Scalability in N: timed runs on the cluster
+
+`scalability.sh pilot`, `lcbs` and `rhdp` ran on the cluster with the timing protocol, one job each, from commit
+8210d7b. The code folder there is not a git clone: it was extracted from the GitHub archive of that commit and uses
+the binary of the previous folder (main, ed65502), since no C++ file changed between the two commits. Results:
+`experiments/scalability/lcbs.csv` and `rhdp.csv` (the pilot is not kept).
+
+- Every cost and every deterministic counter (longest run; windows, truncated windows and expanded states of RH-DP)
+  equals the local check, in the pilot (12 runs) and in the 120 full runs, so the costs of the previous entry are
+  final. The 120 solution files on the cluster are byte-identical to the local ones, all accepted by
+  `paintshop verify` (same SHA-256 over the sorted files).
+- The pilot took 20 min of CPU time, and each of its times was within -5 and +10 % of the estimate; the full runs
+  repeat the times of the pilot within 1.5 %. CPU time: 1.78 h for `lcbs` and 1.61 h for `rhdp`; the longest run,
+  304 s.
+
+Mean CPU time per instance in seconds, and per car in ms (N = 100: the stored results of the main set):
+
+| Buffer | N | LCBS 1k | LCBS 10k | RH-DP |
+|---|---|---|---|---|
+| 4x4 | 100 | 0.85 (8.5) | 9.38 (93.8) | 7.85 (78.5) |
+| 4x4 | 500 | 4.36 (8.7) | 49.6 (99.2) | 42.7 (85.4) |
+| 4x4 | 1000 | 8.75 (8.8) | 99.4 (99.4) | 86.2 (86.2) |
+| 8x8 | 100 | 2.30 (23.0) | 28.2 (282.1) | 30.5 (304.6) |
+| 8x8 | 500 | 12.0 (24.1) | 146.9 (293.8) | 150.9 (301.9) |
+| 8x8 | 1000 | 24.2 (24.2) | 295.6 (295.6) | 298.4 (298.4) |
+
+The running time grows linearly with N: the time per car of every method stays within 10 % of its value with
+N = 100 (LCBS +3 to +6 %, RH-DP -2 to +10 %). With N = 1000, LCBS 1k takes 9.9 and 12.3 times less than RH-DP, and
+LCBS 10k about as long (1.15 and 0.99 times). The table of the paper is generated from these files by
+`scripts/make_tables.py` of the paper repository.
