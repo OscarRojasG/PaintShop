@@ -49,6 +49,10 @@ if [[ ! -x "$BIN" ]]; then
     echo "paintshop binary not found at $BIN (build it first, see README)" >&2
     exit 1
 fi
+if ! timeout "$TIMEOUT" true 2> /dev/null; then   # stderr of the jobs is discarded, so check it here
+    echo "invalid TIMEOUT=$TIMEOUT (a number with an optional unit s, m, h or d, e.g. 90m)" >&2
+    exit 1
+fi
 local_dir="$(mktemp -d "${TMPDIR:-/tmp}/run_jobs.XXXXXX")"
 trap 'rm -rf "$local_dir"' EXIT
 if [[ -n "${SHARD:-}" ]]; then
