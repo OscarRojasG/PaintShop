@@ -614,9 +614,10 @@ RH-DP 76-85 and 275-284 ms (79 and 305). Estimated CPU time on the cluster: 20 m
 the binary of the previous folder (main, ed65502), since no C++ file changed between the two commits. Results:
 `experiments/scalability/lcbs.csv` and `rhdp.csv` (the pilot is not kept).
 
-- Every cost and every deterministic counter (longest run; windows, truncated windows and expanded states of RH-DP)
-  equals the local check, in the pilot (12 runs) and in the 120 full runs, so the costs of the previous entry are
-  final. The 120 solution files on the cluster are byte-identical to the local ones, all accepted by
+- Every cost equals the local check: the 120 full runs and the 12 of the pilot. So do the deterministic counters
+  (longest run; windows, truncated windows and expanded states of RH-DP) of the pilot and of the 37 full runs whose
+  local row was kept (of the others, the local check kept only the solution file). The costs of the previous entry
+  are therefore final. The 120 solution files on the cluster are byte-identical to the local ones, all accepted by
   `paintshop verify` (same SHA-256 over the sorted files).
 - The pilot took 20 min of CPU time, and each of its times was within -5 and +10 % of the estimate; the full runs
   repeat the times of the pilot within 1.5 %. CPU time: 1.78 h for `lcbs` and 1.61 h for `rhdp`; the longest run,
