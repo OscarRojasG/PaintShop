@@ -577,3 +577,9 @@ and expanded states as the reported files; same output with and without `--solut
 accepted by `paintshop verify`), invariance under lane renumbering. Since the A* changed, it is rerun with this
 version (`exact.sh 2x2`, `3x3`) and its files replaced; LCBS and RH-DP are rerun untimed only for their solution files
 (`solutions.sh`).
+
+Results of the reruns (same machines and protocol as before, two shards of 60 instances): on all 240 instances (2x2
+and 3x3) the A* gives the same upper bound, cost, optimality flag and expanded states as the previous files; the 3x3
+search takes 21.6 CPU hours in total (32.2 before, ratio 0.67), at most 0.92 h on one instance. It writes 25 solutions
+(the 3x3 instances where it improves on its upper bound). The untimed runs of LCBS (1k, 10k) and RH-DP give the cost of
+the reported result on all 790 instances of each method; `solutions_index.py` verifies all 2610 solution files.
