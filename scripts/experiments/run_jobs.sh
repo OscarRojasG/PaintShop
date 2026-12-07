@@ -18,6 +18,9 @@
 #              experiment across machines; merge the parts with merge_shards.sh
 #   TIMEOUT    time limit per job, e.g. 30m (default: none)
 #   MEMORY_KB  virtual memory limit per job in KB (default: none)
+#   RUSAGE     set to 1 to run every job under GNU time (/usr/bin/time -v) and keep its reports in <output.csv>.rusage,
+#              in the order the jobs end: CPU time, peak resident memory (which the cluster does not record), exit
+#              status, ... A job stopped by TIMEOUT leaves no report
 #   OVERWRITE  set to 1 to replace an existing output file (default: refuse, to protect the reported results)
 #
 # Times are CPU time of the process (see src/utils/timer.hpp). Rows are first appended to a file on the local disk of
@@ -66,13 +69,21 @@ if awk -v s="$solver" '$1 != s {exit 1}' "$jobs_file"; then :; else
 fi
 mkdir -p "$(dirname "$out")"
 echo "running $(wc -l < "$jobs_file") jobs with $JOBS processes${PIN:+ (pinned: $PIN)} -> $out"
-export BIN TIMEOUT MEMORY_KB FAILED="$local_dir/failed"
+RUSAGE_CMD=""
+if [[ "${RUSAGE:-0}" == "1" ]]; then
+    if [[ ! -x /usr/bin/time ]]; then
+        echo "RUSAGE=1 needs GNU time at /usr/bin/time" >&2
+        exit 1
+    fi
+    RUSAGE_CMD="/usr/bin/time -v -a -o $local_dir/rusage"
+fi
+export BIN TIMEOUT MEMORY_KB RUSAGE_CMD FAILED="$local_dir/failed"
 : > "$FAILED"
 # Runs the jobs listed in file $1 with $2 parallel processes, prefixing each command with $3 (e.g. taskset).
 run_list() {
     PIN="$3" xargs -P "$2" -L1 -a "$1" bash -c '
         ulimit -v "$MEMORY_KB"
-        timeout "$TIMEOUT" $PIN "$BIN" "$@" 2>/dev/null || echo "$*" >> "$FAILED"
+        timeout "$TIMEOUT" $PIN $RUSAGE_CMD "$BIN" "$@" 2>/dev/null || echo "$*" >> "$FAILED"
     ' _
 }
 if [[ "$PINNED" != "0" ]]; then
@@ -101,6 +112,11 @@ else
     run_list "$jobs_file" "$JOBS" "$PIN" > "$local_dir/rows"
 fi
 { "$BIN" header "$solver"; cat "$local_dir/rows"; } > "$out"
+if [[ -n "$RUSAGE_CMD" ]]; then
+    cp "$local_dir/rusage" "$out.rusage" 2> /dev/null || : > "$out.rusage"
+else
+    rm -f "$out.rusage"
+fi
 if [[ -s "$FAILED" ]]; then
     cp "$FAILED" "$out.failed"
     echo "$(wc -l < "$FAILED") jobs failed, see $out.failed" >&2
