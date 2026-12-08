@@ -18,9 +18,11 @@
 #              experiment across machines; merge the parts with merge_shards.sh
 #   TIMEOUT    time limit per job, e.g. 30m (default: none)
 #   MEMORY_KB  virtual memory limit per job in KB (default: none)
-#   RUSAGE     set to 1 to run every job under GNU time (/usr/bin/time -v) and keep its reports in <output.csv>.rusage,
-#              in the order the jobs end: CPU time, peak resident memory (which the cluster does not record), exit
-#              status, ... A job stopped by TIMEOUT leaves no report
+#   RUSAGE     set to 1 to run every job under GNU time (time -v) and keep its reports in <output.csv>.rusage, in the
+#              order the jobs end: CPU time, peak resident memory (which the cluster does not record), exit status, ...
+#              A job stopped by TIMEOUT leaves no report
+#   TIME_BIN   absolute path of GNU time for RUSAGE (default /usr/bin/time); e.g. a copy taken from another machine
+#              where the compute nodes do not have it
 #   OVERWRITE  set to 1 to replace an existing output file (default: refuse, to protect the reported results)
 #
 # Times are CPU time of the process (see src/utils/timer.hpp). Rows are first appended to a file on the local disk of
@@ -49,8 +51,14 @@ if [[ ! -x "$BIN" ]]; then
     echo "paintshop binary not found at $BIN (build it first, see README)" >&2
     exit 1
 fi
-if ! timeout "$TIMEOUT" true 2> /dev/null; then   # stderr of the jobs is discarded, so check it here
+# The stderr of the jobs is discarded, so TIMEOUT and GNU time are checked here, on the machine that runs the jobs.
+if ! timeout "$TIMEOUT" true 2> /dev/null; then
     echo "invalid TIMEOUT=$TIMEOUT (a number with an optional unit s, m, h or d, e.g. 90m)" >&2
+    exit 1
+fi
+TIME_BIN="${TIME_BIN:-/usr/bin/time}"
+if [[ "${RUSAGE:-0}" == "1" ]] && ! "$TIME_BIN" -o /dev/null true 2> /dev/null; then
+    echo "RUSAGE=1 needs GNU time, which does not run as $TIME_BIN on $(hostname) (set TIME_BIN)" >&2
     exit 1
 fi
 local_dir="$(mktemp -d "${TMPDIR:-/tmp}/run_jobs.XXXXXX")"
@@ -74,13 +82,7 @@ fi
 mkdir -p "$(dirname "$out")"
 echo "running $(wc -l < "$jobs_file") jobs with $JOBS processes${PIN:+ (pinned: $PIN)} -> $out"
 RUSAGE_CMD=""
-if [[ "${RUSAGE:-0}" == "1" ]]; then
-    if [[ ! -x /usr/bin/time ]]; then
-        echo "RUSAGE=1 needs GNU time at /usr/bin/time" >&2
-        exit 1
-    fi
-    RUSAGE_CMD="/usr/bin/time -v -a -o $local_dir/rusage"
-fi
+if [[ "${RUSAGE:-0}" == "1" ]]; then RUSAGE_CMD="$TIME_BIN -v -a -o $local_dir/rusage"; fi
 export BIN TIMEOUT MEMORY_KB RUSAGE_CMD FAILED="$local_dir/failed"
 : > "$FAILED"
 # Runs the jobs listed in file $1 with $2 parallel processes, prefixing each command with $3 (e.g. taskset).
