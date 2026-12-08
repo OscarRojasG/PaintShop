@@ -34,8 +34,9 @@ src/            C++ sources
   solvers/        one class per method (common interface in solver.hpp; factory.cpp builds them from the CLI)
   utils/          command-line options, timer, result line
   main.cpp        command-line entry point
-instances/      benchmark instances (stappert2026/: the four sets of Stappert et al.) and a validation set with the
-                same structure (validation/), used only to choose the configuration of the methods
+instances/      benchmark instances (stappert2026/: the four sets of Stappert et al.), a validation set with the
+                same structure (validation/), used only to choose the configuration of the methods, and longer
+                sequences for the scalability experiment (scalability/)
 experiments/    raw results of every experiment (one line per run) and the figures generated from them (figures/)
 scripts/
   experiments/    one script per experiment, writing to experiments/
@@ -111,12 +112,12 @@ is painted (see the [visual guide](docs/visual_guide.md#3-what-a-good-schedule-l
 python scripts/utils/plot_solution.py instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix sol.csv -o sol.svg
 ```
 
-New instances (e.g. longer sequences for scalability experiments) can be generated with the procedure of Stappert
-et al.:
+New instances can be generated with the procedure of Stappert et al. For example, the 4×4 group with N = 1000 of
+the scalability set (see [instances/scalability/SOURCE.md](instances/scalability/SOURCE.md)):
 
 ```bash
 python scripts/utils/generate_instances.py --colors 10 --lanes 4 --capacity 4 --length 1000 --count 10 \
-    --seed 1 --out instances/scalability/quadratic_buffer
+    --demand plain --seed 2 --out instances/scalability/quadratic_buffer
 ```
 
 ## Reproducing the results
@@ -163,6 +164,7 @@ echo "DATA_DIR=/path/to/data/PaintShop" > settings.local.env   # then copy insta
 | `greedy.sh` | Greedy heuristics of the paper on every set |
 | `flow.sh` | Longest exclusive run and its cap (exact feasibility pruning, no parameter) |
 | `exact.sh 2x2\|3x3` | A* on every 2×2 or 3×3 instance (3×3 needs more than 100 GB of memory for 15 colors) |
+| `scalability.sh pilot\|lcbs\|rhdp` | LCBS (widths 1k and 10k) and RH-DP on the scalability set (N = 500 and 1000, timed): a pilot on one instance per group, then every instance |
 | `tie_break.sh` | Sensitivity of the benchmark results to the tie-break rule (not reported) |
 | `run_all.sh select\|costs\|timed` | Calibration on the validation set, then the benchmark (except A* on 3×3) |
 
