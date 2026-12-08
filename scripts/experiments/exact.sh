@@ -9,7 +9,8 @@
 # elsewhere the bound is optimal and the optimal solution is that of the beam search (solutions.sh lcbs).
 #
 # The 4x4 instances with 5 colors (40: main, initially filled, imbalanced exponential 0.8 and linear 0.08) need far
-# more states than the 3x3 ones; a pilot on a few of them (pilot-4x4, not reported) decides whether they are run.
+# more states than the 3x3 ones. A pilot on five of them (pilot-4x4 with MAX_STATES_MILLIONS=400, not reported) reached
+# the cap on all five, 2 to 7 levels of f below the upper bound (docs/research_log.md, 2026-12-08).
 #
 # Usage: scripts/experiments/exact.sh 2x2|3x3|4x4|instance.mix ...
 #        scripts/experiments/exact.sh pilot-4x4 instance.mix

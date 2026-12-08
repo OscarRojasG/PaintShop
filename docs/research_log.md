@@ -577,3 +577,56 @@ and expanded states as the reported files; same output with and without `--solut
 accepted by `paintshop verify`), invariance under lane renumbering. Since the A* changed, it is rerun with this
 version (`exact.sh 2x2`, `3x3`) and its files replaced; LCBS and RH-DP are rerun untimed only for their solution files
 (`solutions.sh`).
+
+### 2026-12-08 — 4x4 optima (task C): pilot
+
+Task C of the work plan: the optima of the 40 instances with a 4x4 buffer and 5 colors (main, initially filled,
+imbalanced exponential 0.8 and linear 0.08), with the compact A* and the upper bound of LCBS with width 10k. A group
+goes into the paper only if its 10 instances are solved to optimality; the bounds of unsolved instances stay here.
+`exact.sh` gained the modes `4x4` and `pilot-4x4`, and `run_jobs.sh` the options RUSAGE (every job under GNU time, for
+the peak memory, which the cluster does not record) and TIME_BIN; no change to the C++ sources.
+
+Local preview (not reported), with a build that prints the expanded states at each level of f (not committed), stopped
+at 45 million expanded states, on the three pilot instances of the plan and on the instance with the lowest upper bound
+of each imbalanced group:
+
+| Instance | UB | Expanded states per complete level of f | Peak bytes per expanded state |
+|---|---|---|---|
+| quadratic 0 | 13 | 0.04M, 0.34M, 3.5M, 26.2M (f = 5–8) | 215 |
+| quadratic 1 | 15 | 0.30M, 1.7M, 9.5M (f = 5–7) | 247 |
+| initially filled 0 | 20 | 0.21M, 4.4M (f = 9–10) | 252 |
+| linear 0.08, 0 | 12 | 0.03M, 0.20M, 2.7M, 32.7M (f = 5–8) | 207 |
+| exponential 0.8, 1 | 13 | 0.08M, 0.55M, 3.4M, 25.6M (f = 5–8) | 201 |
+
+Each level had 5.6 to 22 times the expanded states of the previous one (on 3x3 with 5 colors the factor falls below 2
+after four levels). At these bytes per state the plan's cap of 1200 million expanded states does not fit in 160 GB, and
+a run that runs out of memory writes no row (neither states nor lower bound); so the pilot used a cap of 400 million,
+and the two imbalanced instances were added so that it covers the four groups.
+
+Cluster: the five runs in sequence in one job on a CPU node (`exact.sh pilot-4x4`, TIMING=1, MAX_STATES_MILLIONS=400,
+MEMORY_KB=160000000, TIMEOUT=210m), with the scripts of 0fcd716 and the binary of the A* rerun (main ed65502; the C++
+sources have not changed since). A first attempt with the scripts of 6c6845c, one job per instance, failed at the start:
+the compute nodes have no /usr/bin/time (the login node has it; TIME_BIN takes a copy of it), and the account rejected
+two of the five jobs (AssocMaxSubmitJobLimit). Results in `experiments/exact/pilot_4x4/`; the reports of GNU time are
+not committed (they contain the paths of the account):
+
+| Instance | UB | Lower bound | Levels left | Time of the A* | Peak memory | Bytes per expanded state |
+|---|---|---|---|---|---|---|
+| quadratic 0 | 13 | 10 | 3 | 1,438 s | 71.8 GB | 179 |
+| quadratic 1 | 15 | 10 | 5 | 1,494 s | 76.5 GB | 191 |
+| initially filled 0 | 20 | 13 | 7 | 1,506 s | 85.9 GB | 215 |
+| linear 0.08, 0 | 12 | 10 | 2 | 1,210 s | 54.4 GB | 136 |
+| exponential 0.8, 1 | 13 | 10 | 3 | 1,282 s | 56.4 GB | 141 |
+
+Every run stopped at the cap (optimal=0). Levels left = UB − lower bound: the levels of f the A* would still have to go
+through to prove the upper bound optimal. 0.27 to 0.33 million expanded states per second; exit status 0 and empty
+stderr. Peak memory: maximum resident set size reported by GNU time.
+
+By the plan, a run stopped by the cap is repeated on the LM node (754 GB) with a cap set from the measured bytes per
+state: 3.5 to 5.5 billion expanded states, 9 to 14 times the pilot (about 4 to 5 h per instance). At the growth per
+level of the preview that is about one more level, against 2 to 7 left. Linear 0.08, 0 (2 left) fits only if levels
+10 and 11 grow by at most 3.3 to 5.5 times each (for a level 9 of 364 to 150 million expanded states; its size is not
+known), while the levels before grew 7.7 to 13.5 times. And a group counts only with its 10 instances: upper bound minus
+root bound is 7–9 in linear 0.08 (four instances with upper bound 14, two levels more than instance 0), 8–11 in
+exponential 0.8, 8–12 in the main set and 13–15 in initially filled. Unless the optima are well below the upper bounds,
+no group can be completed. Decision on the LM runs: pending (Oscar).

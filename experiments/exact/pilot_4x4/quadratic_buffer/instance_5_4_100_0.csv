@@ -1,0 +1,2 @@
+instance,solver,ub,cost,optimal,ub_proven,lower_bound,states,time
+instances/stappert2026/quadratic_buffer/instance_5_4_100_0.mix,astar,13,,0,,10,400000001,1437.62
