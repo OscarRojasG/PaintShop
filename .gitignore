@@ -19,3 +19,4 @@ refs/
 # Machine-specific paths
 settings.local.env
 logs/
+*.rusage
