@@ -28,7 +28,8 @@ symmetry in every file. The results of the pilot are in the git tag `pilot`.
 | `epping/quality_time_all_sets.csv` | epping (bound, 6), six budgets M, four sets, PINNED | `epping.sh curve` |
 | `greedy/greedy_paper_quadratic.csv`, `…_other_sets.csv` | the greedy heuristics of the paper, reimplemented | `greedy.sh` |
 | `exact/astar_2x2.csv`, `exact/astar_3x3.csv` | A* (reported optima), every 2×2 and 3×3 instance, timed; upper bound from LCBS with width 10k | `exact.sh 2x2`, `3x3` |
-| `solutions/` | solution files (every operation) of LCBS 1k and 10k, RH-DP and the A*, `optimal/` and `index.csv` (checked by `scripts/utils/solutions_index.py`) | `solutions.sh lcbs`, `rhdp`; `exact.sh` (A*) |
+| `scalability/lcbs.csv`, `scalability/rhdp.csv` | selected beam search (widths 1k and 10k) and epping (bound, 6) on the longer sequences of `instances/scalability/` (10 colors, 4×4 and 8×8 buffers, N = 500 and 1000), timed | `scalability.sh lcbs`, `rhdp` |
+| `solutions/` | solution files (every operation) of LCBS 1k and 10k, RH-DP and the A*, `optimal/` and `index.csv` (checked by `scripts/utils/solutions_index.py`); `solutions/scalability/`: those of the scalability set, written by its timed runs (not in `index.csv`) | `solutions.sh lcbs`, `rhdp`; `exact.sh` (A*); `scalability.sh lcbs`, `rhdp` |
 | `tie_break/benchmark_tie_break.csv` | beam (frag, w = 0.4) with every tie-break rule, four sets (not reported) | `tie_break.sh` |
 | `symmetry/validation_curve.csv` | beam with local vs full lane symmetry at equal time, subset of the validation set (not reported; it made full symmetry the standard) | `symmetry.sh` in tag `experiments-v10` |
 | `exact/pilot_4x4/` | A* on five 4×4 instances with 5 colors (two of the main set, one of each other set), stopped at 400 million expanded states: every run reached the cap (pilot, not reported; its peak memory is in `docs/research_log.md`) | `exact.sh pilot-4x4` |

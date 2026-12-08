@@ -12,7 +12,7 @@
 
 Usage examples (from the repository root):
   python scripts/utils/generate_instances.py --colors 10 --lanes 4 --capacity 4 --length 1000 --count 10 \
-      --out instances/scalability/quadratic_buffer --seed 1
+      --demand plain --out instances/scalability/quadratic_buffer --seed 2
   python scripts/utils/generate_instances.py --colors 15 --lanes 6 --capacity 6 --length 1000 --count 10 \
       --distribution exponential-decay --parameter 0.8 --out instances/scalability/exponential --seed 2
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs every reported experiment, on the validation set and on the four sets of the benchmark. Not included: the A*
-# runs on 3x3 instances, which need a large-memory machine (exact.sh 3x3).
+# Runs every reported experiment, on the validation set, on the four sets of the benchmark and on the longer sequences
+# of the scalability set. Not included: the A* runs on 3x3 instances, which need a large-memory machine (exact.sh 3x3).
 #
 # Usage: scripts/experiments/run_all.sh select|costs|timed
 #   select: calibration on the validation set (beam search and Epping's DP). Then run notebooks/validation.ipynb and
@@ -31,6 +31,8 @@ timed)
     "$D/beam.sh" small
     "$D/epping.sh" benchmark
     "$D/exact.sh" 2x2
+    "$D/scalability.sh" lcbs
+    "$D/scalability.sh" rhdp
     ;;
 *) echo "usage: $0 select|costs|timed" >&2; exit 2 ;;
 esac
