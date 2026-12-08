@@ -696,4 +696,6 @@ level of the preview that is about one more level, against 2 to 7 left. Linear 0
 known), while the levels before grew 7.7 to 13.5 times. And a group counts only with its 10 instances: upper bound minus
 root bound is 7–9 in linear 0.08 (four instances with upper bound 14, two levels more than instance 0), 8–11 in
 exponential 0.8, 8–12 in the main set and 13–15 in initially filled. Unless the optima are well below the upper bounds,
-no group can be completed. Decision on the LM runs: pending (Oscar).
+no group can be completed. Decision: task C is closed without the LM runs. The paper keeps the optima of 2x2 and 3x3
+only and says nothing of 4x4 (neither optima nor bounds: the bounds above stay only here); `exact.sh` keeps the mode
+`pilot-4x4`, which produced `exact/pilot_4x4/`, and drops the mode `4x4`, which produced no file.
