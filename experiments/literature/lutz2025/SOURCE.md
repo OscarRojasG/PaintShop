@@ -1,10 +1,13 @@
-# Results published by Lutz, Stappert et al. (2025)
+# Results published by Stappert, Lutz, Goby and Neumann (2026)
 
-Source: replication package of M. Lutz, J. Stappert et al., "Integrating Human Knowledge Through Action Masking in
-Reinforcement Learning for Operations Research" (Computers & Industrial Engineering, 2025), figshare,
+Source: replication package of M. Stappert, B. Lutz, N. Goby and D. Neumann, "Integrating human knowledge through
+action masking in reinforcement learning for operations research", *Computers & Industrial Engineering* 222 (2026),
+112340, [doi:10.1016/j.cie.2026.112340](https://doi.org/10.1016/j.cie.2026.112340). The package is B. Lutz,
+"Replication Package of [that title]", figshare, 2026,
 [doi:10.6084/m9.figshare.33098051](https://doi.org/10.6084/m9.figshare.33098051).
 License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Only the four result files of the paint shop
-experiments are copied here, unchanged; the code of the package is not included.
+experiments are copied here, unchanged; the code of the package is not included. The folder keeps its first name,
+`lutz2025`, because other files refer to it by that name; the article and the package are from 2026.
 
 The instances are the 170 instances of the main set (`instances/stappert2026/quadratic_buffer/`), byte for byte.
 
