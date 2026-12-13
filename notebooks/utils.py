@@ -132,7 +132,7 @@ def optima():
 
 
 def published_lutz2025():
-    """Per-instance results of Lutz, Stappert et al. (C&IE 2025, replication package; copied in
+    """Per-instance results of Stappert, Lutz, Goby and Neumann (C&IE 2026, replication package; copied in
     experiments/literature/lutz2025/) on the main set, as color changes (100 - reward): columns RL (all masks),
     greedy and Gurobi, index (colors, size, index). The SA column is a group mean and is left out."""
     df = pd.read_csv(EXPERIMENTS / "literature" / "lutz2025" / "ps_results_per_instance.csv")

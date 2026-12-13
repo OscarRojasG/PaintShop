@@ -8,10 +8,10 @@ The PDFs of the papers are not distributed with the repository.
   masking; greedy and fill-rate greedy; Gurobi with their ILP and the ILP of Wu et al. 2021; MSA; SA). The supplementary
   material contains the per-group ARPD tables (Appendix F), the greedy heuristics (Appendix J) and an absolute anchor
   (Table H.1).
-- **Lutz, Stappert et al. (2025).** Integrating human knowledge through action masking in reinforcement learning for
-  operations research. *Computers & Industrial Engineering*. Replication package:
-  [doi:10.6084/m9.figshare.33098051](https://doi.org/10.6084/m9.figshare.33098051) (per-instance results used in
-  `notebooks/benchmark.ipynb`).
+- **Stappert, Lutz, Goby and Neumann (2026).** Integrating human knowledge through action masking in reinforcement
+  learning for operations research. *Computers & Industrial Engineering* 222, 112340. Replication package (B. Lutz,
+  figshare, 2026): [doi:10.6084/m9.figshare.33098051](https://doi.org/10.6084/m9.figshare.33098051) (per-instance
+  results used in `notebooks/benchmark.ipynb`, copied in `experiments/literature/lutz2025/`).
 - **Epping, T. (2004).** *Color sequencing*. Dissertation (Dr. rer. nat.), Brandenburgische Technische Universität
   Cottbus, Faculty of Mathematics, Natural Sciences and Computer Science; advisor W. Hochstättler; oral examination
   28.10.2004. Chapter 6: color retrieval as multiple sequence alignment (MSA). Chapter 7: exact DP for the flexible
@@ -38,8 +38,8 @@ with the number of color changes as the objective.
   44, 42–52; **Leng et al. (2020, 2023)**, *J. Manuf. Syst.* 56 and *IJPR* 61(15) (RL for retrieval, greedy storage,
   non-uniform costs); **Huang et al. (2025)**, *IJPR* 63(7) (RL). Represented in Stappert et al. by the fill-rate
   greedy, the alternated greedy storage + RL retrieval and Gurobi with the ILP of Wu et al.
-- Flexible but online, with the timing of the operations external: **Bysko and Krystek (2020)**, Automotive paint
-  shop 4.0, *C&IE* 139, 105546; **Bysko, Krystek and Świerniak (2024)**, Nash equilibrium as a tool for the Car
+- Flexible but online, with the timing of the operations external: **Bysko, Krystek and Bysko (2020)**, Automotive
+  paint shop 4.0, *C&IE* 139, 105546; **Bysko, Krystek and Świerniak (2024)**, Nash equilibrium as a tool for the Car
   Sequencing Problem 4.0, *Journal of Intelligent Manufacturing* 35, 1037–1053 (read in full): online, only the
   current and the next car are known; objective = color changes not coinciding with a periodic cleaning (every 7
   cars) plus a synchronization index; weighted scoring rules per lane combined through Nash equilibria of 2-player
@@ -59,3 +59,7 @@ with the number of color changes as the objective.
 
 Correction (2026-12-02): an earlier version of this file cited "Chen et al. (2022, 2023), GA-RDP" for the
 lane-assignment encoding; no such work could be found, and it was removed.
+
+Correction (2026-12-11, checked against Crossref and DataCite): the action-masking paper of the C&IE was cited as
+"Lutz, Stappert et al. (2025)"; its authors are Stappert, Lutz, Goby and Neumann, and it is from 2026, like its
+replication package. "Bysko and Krystek (2020)" lacked its third author, Szymon Bysko.

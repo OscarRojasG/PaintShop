@@ -168,7 +168,7 @@ colors 7×7 and 8×8, and on 15_8x8. The per-instance minimum of both sums 557.7
 
 ## Published per-instance results (figshare; `experiments/tables/literature_comparison.txt`)
 
-Replication package of the action-masking paper by the same group (C&IE 2025), in `experiments/literature/lutz2025/`.
+Replication package of the action-masking paper by the same group (C&IE 2026), in `experiments/literature/lutz2025/`.
 Its 170 instances are identical to the Mendeley ones.
 
 - `ps_results_per_instance.csv` is in reward units: changes = 100 − value. None of their values is below our proven

@@ -3,7 +3,8 @@
   - demand plan, drawn from a multinomial distribution (uniform, exponential decay p_i ~ a^i, or linear decay
     p_i = p_0 - i * a) in one of two ways (--demand):
       plain:   the N cars are drawn from the distribution (a color may be absent);
-      min-one: every color appears once and the other N - C cars are drawn (code published with Lutz et al. 2025).
+      min-one: every color appears once and the other N - C cars are drawn (as in the replication package of
+               Stappert, Lutz, Goby and Neumann, C&IE 2026).
     The benchmark uses `plain` for the main and rectangular sets and `min-one` for the initially filled and
     imbalanced sets (inferred from the dispersion of the color counts and from the absent colors; see
     instances/validation/SOURCE.md);

@@ -6,7 +6,7 @@ Stappert et al.: shuffled sequence; uniformly drawn initial buffer for the initi
 0.08, 0.02 and 0.008 for 5, 10 and 15 colors.
 
 The demand plan of the benchmark was drawn in two ways, inferred from the instances (the generation code of the
-benchmark is not published; the code published with Lutz et al. 2025 uses `min-one`):
+benchmark is not published; the replication package of Stappert, Lutz, Goby and Neumann, C&IE 2026, uses `min-one`):
 
 | Set | Demand plan | Evidence |
 |---|---|---|
