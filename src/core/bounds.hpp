@@ -19,7 +19,7 @@ int remaining_colors_bound(const Instance& I, const SuffixColors& suffix, const 
 // plus one for every color that only remains in the input and differs from the current one.
 // Two blocks of the same color in a FIFO lane, separated by another color, cannot leave in the same run.
 // Generic over the lane representation: `lanes` is a sequence of lanes, each a sequence of elements, and
-// color(element) gives the color (1..C). This single definition is used by the beam search, Epping's DP and the A*.
+// color(element) gives the color (1..C). This single definition is used by LCBS, RH-DP and the A*.
 template <class Lanes, class ColorOf>
 int fragmentation_bound(int C, const SuffixColors& suffix, int u, int cur, const Lanes& lanes, ColorOf color) {
     std::vector<int> mx(C + 1, 0), cnt(C + 1);
@@ -44,7 +44,7 @@ int fragmentation_bound(int C, const SuffixColors& suffix, int u, int cur, const
 // Fragmentation bound of a State.
 int fragmentation_bound(const Instance& I, const SuffixColors& suffix, const State& s);
 
-// Number of color transitions inside the lanes (tie-breaker for the beam search and the rolling-horizon DP).
+// Number of color changes within the lanes (term of the evaluation of LCBS and tie-breaker of RH-DP).
 int lane_transitions(const State& s);
 
 }  // namespace paintshop

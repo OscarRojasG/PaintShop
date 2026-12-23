@@ -29,4 +29,4 @@ for f in "$@"; do
     mkdir -p "$(dirname "$sol")"
     jobs+="astar $f --ub $ub --max-states-millions 100000 --solution-out ${sol%.mix}.csv"$'\n'
 done
-printf "%s" "$jobs" | run "$OUT"
+printf "%s" "$jobs" | TIMING=1 run "$OUT"

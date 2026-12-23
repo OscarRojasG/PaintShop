@@ -82,7 +82,7 @@ For example:
 ```bash
 build/paintshop beam instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix --beta 10000
 build/paintshop epping instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix --select bound --window 6
-build/paintshop astar instances/stappert2026/quadratic_buffer/instance_10_3_100_0.mix --ub 38
+build/paintshop astar instances/stappert2026/quadratic_buffer/instance_10_2_100_0.mix --ub 58
 ```
 
 Run `build/paintshop` without arguments to list every solver and its options. Each run prints one CSV row with the
@@ -96,7 +96,7 @@ instances/stappert2026/quadratic_buffer/instance_10_4_100_0.mix,beam,300,frag,0.
 ```
 
 `cost` is the number of color changes and `valid=1` means that the solution was replayed and its cost recomputed
-independently. Every solver builds its solution within the measured time; the beam search, Epping's DP and the A*
+independently. Every solver builds its solution within the measured time; LCBS, RH-DP and the A*
 can also write it (every operation, including the forced greedy retrievals) with `--solution-out FILE`, after the
 time is taken (the A* writes one only when it finds a solution cheaper than its upper bound; otherwise the bound is
 optimal). Any solution file can be checked independently:
@@ -145,12 +145,13 @@ Existing result files are never overwritten unless `OVERWRITE=1` is set; to reru
 the reported results, set another output directory:
 
 ```bash
-EXPERIMENTS_DIR=/tmp/rerun JOBS=8 scripts/experiments/beam.sh other
+EXPERIMENTS_DIR=/tmp/rerun JOBS=8 scripts/experiments/beam.sh ablation
 ```
 
-All paths of inputs and outputs (instances, experiments, logs) are set in `settings.env`, relative to `DATA_DIR`
-(by default, the repository). To keep the data elsewhere on a machine (e.g. a large disk), write the new values in
-`settings.local.env`, which is not tracked by git:
+The paths of the data are set in `settings.env`: `DATA_DIR` (by default, the repository), from which the instances
+are read (`$DATA_DIR/instances/`), and `EXPERIMENTS_DIR` (by default, `$DATA_DIR/experiments`), where the results are
+written. To keep the data elsewhere on a machine (e.g. a large disk), write the new values in `settings.local.env`,
+which is not tracked by git:
 
 ```bash
 echo "DATA_DIR=/path/to/data/PaintShop" > settings.local.env   # then copy instances/ there
@@ -160,7 +161,7 @@ echo "DATA_DIR=/path/to/data/PaintShop" > settings.local.env   # then copy insta
 |---|---|
 | `beam_tuning.sh prelim\|tune` | Calibration of the beam search on the validation set (bound × weight w of the within-lane color changes × tie-break) |
 | `beam.sh main\|other\|small\|ablation\|curve` | Selected beam search: widths 1k and 10k on the main and the other sets (timed), widths 1–100 (timed), ablation of the guide, quality/time curve |
-| `epping.sh validation\|benchmark\|budget-fit\|curve` | Epping's DP: selection of the configuration on the validation set, benchmark (timed), budgets matching the beam search curve, quality/time curve |
+| `epping.sh validation\|benchmark\|budget-fit\|curve` | RH-DP: selection of the configuration on the validation set, benchmark (timed), budgets matching the LCBS curve, quality/time curve |
 | `greedy.sh` | Greedy heuristics of the paper on every set |
 | `flow.sh` | Longest exclusive run and its cap (exact feasibility pruning, no parameter) |
 | `exact.sh 2x2\|3x3` | A* on every 2×2 or 3×3 instance (3×3 needs more than 100 GB of memory for 15 colors) |
@@ -180,10 +181,12 @@ are single-threaded. Experiments whose times are reported run with a timing prot
 
 All the solvers are deterministic: rerunning them gives the same costs.
 
-Ties are broken by a strict total order (score, then the state itself), so the deterministic solvers do not depend
-on the standard library or on the order in which states are generated; `ctest --test-dir build` checks that the
-build reproduces a sample of the stored results, and `python tests/invariance.py` that the beam search and Epping's
-DP give the same cost when the lanes of an instance are renumbered. The experiment scripts need GNU tools (`timeout`, `nproc`,
+LCBS orders the states of a level by score, then by the tie-break rule (by default `fill`: fewer cars in the buffer
+first), then by the canonical key of the state; RH-DP orders its end states by its criterion, then by the key. These
+are strict total orders, so the results do not depend on the standard library or on the order in which states are
+generated (except with `--tie-break generation`, which uses that order by definition). `ctest --test-dir build` checks
+that the build reproduces a sample of the stored results, and `python tests/invariance.py` that LCBS (with width 100
+and the `random:1` tie-break) and RH-DP give the same cost when the lanes of an instance are renumbered. The experiment scripts need GNU tools (`timeout`, `nproc`,
 `realpath`); on macOS install coreutils, on Windows use WSL.
 
 See [experiments/README.md](experiments/README.md) for the provenance of each result file.

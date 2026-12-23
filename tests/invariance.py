@@ -2,7 +2,7 @@
 lanes are renumbered (capacities and initial contents permuted together). Physically these copies are the same
 problem.
 
-Checks Epping and the beam search (both with full lane symmetry) on instances of the four benchmark sets, plus copies
+Checks RH-DP (`epping`) and LCBS (`beam`), both with full lane symmetry, on instances of the four benchmark sets, plus copies
 with unequal lane capacities (not present in the benchmark) to exercise the capacity part of the canonical order.
 
 Usage (from the repository root, after building):  python tests/invariance.py [--jobs N] [--perms K] [--per-set N]

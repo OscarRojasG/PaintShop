@@ -11,17 +11,17 @@ namespace paintshop {
 // Beam search over the full operation space (store in any lane / retrieve from any lane), with the forced greedy
 // retrievals applied after every decision, duplicate detection over each level, and full lane symmetry: states that
 // differ only by a permutation of lanes of equal capacity are merged (canonical key, as in Epping 2004, Sec. 7.2.2).
-// Nodes are ranked by f = cost + h + w * (transitions inside the lanes), then by the tie-break. The guide selects h:
+// Nodes are ranked by f = cost + h + w * (color changes within the lanes), then by the tie-break. The guide selects h:
 //   frag : fragmentation bound (proposed method)
 //   lb   : distinct remaining colors
-//   none : no bound (cost only: criterion of Epping's rolling-horizon DP; used for the ablation)
-// Since costs and bounds are integers, a w below 1 / (maximum transitions) only breaks ties between equal cost + h.
+//   none : h = 0 (with w = 0, the cost-only criterion of Epping's original DP; used for the ablation)
+// Since costs and bounds are integers, a w below 1 / (maximum within-lane changes) only breaks ties between equal cost + h.
 // Optionally, a cap K on the length of exclusive store/retrieve runs (flow continuity, Stappert et al. Sec. 6.6).
 // The defaults are the configuration selected on the validation set (scripts/paper/calibration.py).
 struct BeamSearchParams {
     int beta = 1000;
     std::string guide = "frag";
-    double tr_weight = 0.4;  // weight w of the transitions
+    double tr_weight = 0.4;  // weight w of the within-lane color changes
     // Maximum length of an exclusive run of stores or retrievals (0 = unlimited). States that can no longer be
     // completed within the cap are pruned with an exact test (Simulator::viable), so the search never fails.
     int run_cap = 0;

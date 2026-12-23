@@ -76,7 +76,7 @@ struct State {
     std::vector<int> canonical_order(const std::vector<int>& capacity) const;
 };
 
-// Transition model shared by the greedy heuristics, the beam search and the rolling-horizon DP.
+// Transition model shared by the greedy heuristics, LCBS and RH-DP.
 // Retrieving a car whose color equals the current color is optimal (Stappert et al.), so greedy_retrieve
 // applies those moves until none is left.
 class Simulator {

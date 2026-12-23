@@ -19,7 +19,7 @@ namespace paintshop {
 namespace {
 
 // Packed state of the A*, in K bytes (fixed): u in bytes 0-1, the current color in byte 2, and lane i in bytes
-// 3 + i*C ... 3 + i*C + C - 1, front first, padded with 0 (colors are 1..255). A fixed size keeps the queue entries and
+// 3 + i*W ... 3 + i*W + W - 1 (W = lane capacity), front first, padded with 0 (colors are 1..255). A fixed size keeps the queue entries and
 // the keys of the table of stored states small and free of separate allocations.
 template <int K>
 struct Packed {

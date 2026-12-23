@@ -17,7 +17,7 @@ def _load():
             if "=" in line:
                 key, value = line.split("=", 1)
                 values[key.strip()] = value.strip()
-    for key in ("DATA_DIR", "INSTANCES_DIR", "EXPERIMENTS_DIR", "LOGS_DIR"):
+    for key in ("DATA_DIR", "EXPERIMENTS_DIR"):
         if key in os.environ:
             values[key] = os.environ[key]
     return values
@@ -25,7 +25,5 @@ def _load():
 
 _values = _load()
 DATA_DIR = (PROJECT_ROOT / _values["DATA_DIR"]).resolve()
-INSTANCES_DIR = DATA_DIR / _values["INSTANCES_DIR"]
 EXPERIMENTS_DIR = DATA_DIR / _values["EXPERIMENTS_DIR"]
-LOGS_DIR = DATA_DIR / _values["LOGS_DIR"]
-TABLES_DIR = EXPERIMENTS_DIR / "tables"
+INSTANCES_DIR = DATA_DIR / "instances"

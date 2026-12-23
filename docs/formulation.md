@@ -12,18 +12,18 @@ step, either a car is stored or a car is retrieved, in any order.
 ## Decisions
 
 - A sequence of operations o₁, …, o_T, with T = 2N plus the number of cars initially in the buffer, where
-  o_t ∈ {G_i, S_i : i = 1..L}:
-  - G_i stores the next car of the input sequence at the back of lane i;
-  - S_i retrieves the car at the front of lane i and sends it to the paint shop.
+  o_t ∈ {S_i, R_i : i = 1..L}:
+  - S_i stores the next car of the input sequence at the back of lane i;
+  - R_i retrieves the car at the front of lane i and sends it to the paint shop.
 - Equivalently: the lane a(u) ∈ {1..L} of every car, plus the retrieval schedule (which front leaves and when,
   interleaved with the stores).
-- The result is the output sequence y₁, …, y_N.
+- The result is the output sequence y₁, …, y_{N+N₀}, where N₀ is the number of cars initially in the buffer.
 
 ## Constraints
 
 1. Every car passes through the buffer (no bypass).
-2. G_i is feasible only if cars remain in the input and lane i holds fewer than W_i cars.
-3. S_i is feasible only if lane i is not empty.
+2. S_i is feasible only if cars remain in the input and lane i holds fewer than W_i cars.
+3. R_i is feasible only if lane i is not empty.
 4. FIFO: within a lane, cars leave in the order they entered. The output is therefore a merge of the L lane
    subsequences, subject to the capacities at every moment.
 5. The process ends when every car has left the buffer.
@@ -33,16 +33,15 @@ step, either a car is stored or a car is retrieved, in any order.
 Minimize the number of color changes in the output; the first car counts as a change (as in the authors' code):
 
 ```
-min  Σ_{k=1..N} 1[ c(y_k) ≠ c(y_{k−1}) ],   with c(y_0) = none
+min  Σ_{k=1..N+N₀} 1[ c(y_k) ≠ c(y_{k−1}) ],   with c(y_0) = none
 ```
 
 ## Structural property
 
 If the front of some lane has the color of the last car that left, retrieving it is optimal (proved by Stappert et
-al.). All our methods apply these retrievals as forced moves. The exact solver confirms it: with and without forcing
-them (`exact --no-greedy`) it finds the same optimum.
+al.). All our methods apply these retrievals as forced moves.
 
-## Lower bound used by the beam search and the A*
+## Lower bound used by LCBS and the A*
 
 Fragmentation bound (Spieckermann; Epping 2004, Lemma 7.1): for every color c, the maximum over lanes of the number of
 blocks of c in the lane (two blocks of the same color separated by another color in a FIFO lane cannot leave in the

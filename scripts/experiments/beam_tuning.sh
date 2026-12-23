@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Calibration of the beam search on the validation set: bound of the guide (none, distinct remaining colors, or
-# fragmentation), weight w of the transitions inside the lanes (--tr-weight) and tie-break rule, width 1k. Costs only,
+# fragmentation), weight w of the color changes within the lanes (--tr-weight) and tie-break rule, width 1k. Costs only,
 # so the runs are parallel.
 #
 # Usage: scripts/experiments/beam_tuning.sh prelim|tune

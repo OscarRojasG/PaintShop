@@ -163,7 +163,7 @@ def fragmentation_bound(ncolors, remaining, cur, lanes):
 
 
 def lane_transitions(lanes):
-    """Color transitions inside the lanes (pairs of neighbors of different colors), as in src/core/bounds.cpp."""
+    """Color changes within the lanes (pairs of neighbors of different colors), as in src/core/bounds.cpp."""
     return sum(len(runs(d)) - 1 for d in lanes if d)
 
 

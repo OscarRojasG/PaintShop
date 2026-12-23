@@ -8,10 +8,10 @@
 #   pilot: the first instance of each group (index 0) with both methods: its times set TIMEOUT and the number of parts
 #          (SHARD) of the other two modes.
 #   lcbs:  beam search with the selected configuration ($BEAM), widths 1k and 10k, every instance.
-#   rhdp:  Epping's DP with the selected configuration (epping.sh), M = 50000, every instance.
-# Results in $EXPERIMENTS_DIR/scalability/: pilot_lcbs.csv and pilot_rhdp.csv, lcbs.csv, rhdp.csv. TIMEOUT applies to
-# every job (default 30m). The jobs are listed so that SHARD=k/n with n dividing 10 gives every part the same number
-# of instances of each group (in lcbs, with both widths).
+#   rhdp:  RH-DP with the selected configuration (epping.sh), M = 50000, every instance.
+# Results in $EXPERIMENTS_DIR/scalability/: pilot_lcbs.csv and pilot_rhdp.csv (not kept in the repository), lcbs.csv,
+# rhdp.csv. TIMEOUT applies to every job (default 30m). The jobs are listed so that SHARD=k/n with n dividing 10
+# gives every part the same number of instances of each group (in lcbs, with both widths).
 #
 # lcbs and rhdp also write the solution of every run (after the time is taken, so the option does not change the
 # times): for instances/scalability/<path>.mix, $EXPERIMENTS_DIR/solutions/scalability/<method>/<path>.csv, with

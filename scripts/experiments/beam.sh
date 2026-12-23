@@ -7,10 +7,10 @@
 #   other:    the same on the other three sets.
 #   small:    widths 1, 3, 10, 30 and 100 on the four sets (timing protocol).
 #   ablation: widths 1k and 10k (costs only): each other bound of the guide with its best configuration on the
-#             validation set (none and lb, w = 0.4), the selected bound without the weighted transitions (w = 0, and
-#             w = 0.001, which only breaks ties), and the guide without bound and without transitions (none, w = 0).
+#             validation set (none and lb, w = 0.4), the selected bound without the weighted within-lane color changes (w = 0, and
+#             w = 0.001, which only breaks ties), and the guide without bound and without within-lane changes (none, w = 0).
 #   curve:    quality/time curve of the selected configuration and of w = 0.001, widths 100 to 30k. PINNED processes
-#             under the same conditions: the times can be compared with each other and with Epping's curve
+#             under the same conditions: the times can be compared with each other and with the curve of RH-DP
 #             (epping.sh curve), but they are not those of the timing protocol.
 source "$(dirname "$0")/common.sh"
 

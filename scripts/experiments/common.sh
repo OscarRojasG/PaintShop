@@ -41,6 +41,6 @@ csv_select() {
 }
 
 # Configuration of the beam search selected on the validation set (beam_tuning.sh, scripts/paper/calibration.py): bound
-# of the guide, weight of the transitions and tie-break (full lane symmetry is built in). Deterministic: one run per
+# of the guide, weight of the within-lane color changes and tie-break (full lane symmetry is built in). Deterministic: one run per
 # instance.
 BEAM="--guide frag --tr-weight 0.4 --tie-break fill"

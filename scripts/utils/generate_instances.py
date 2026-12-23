@@ -11,11 +11,9 @@
   - input sequence: the demand plan, randomly shuffled;
   - initial buffer (optional): every slot filled with colors drawn uniformly (lanes of equal capacity only).
 
-Usage examples (from the repository root):
+Usage example (from the repository root; the 4×4 group with N = 1000 of the scalability set):
   python scripts/utils/generate_instances.py --colors 10 --lanes 4 --capacity 4 --length 1000 --count 10 \
       --demand plain --out instances/scalability/quadratic_buffer --seed 2
-  python scripts/utils/generate_instances.py --colors 15 --lanes 6 --capacity 6 --length 1000 --count 10 \
-      --distribution exponential-decay --parameter 0.8 --out instances/scalability/exponential --seed 2
 
 File names follow the benchmark: instance_<colors>_<lanes>_<length>_<index>.mix for square buffers
 (lanes = capacity) and instance_<colors>_<lanes>x<capacity>_<length>_<index>.mix otherwise.

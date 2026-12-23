@@ -3,16 +3,16 @@
 #
 # Usage: scripts/experiments/run_jobs.sh <jobs_file> <output.csv>
 #   Each line of <jobs_file> holds the arguments of one call to the paintshop binary, all with the same solver, e.g.
-#     beam instances/stappert2026/quadratic_buffer/instance_10_3_100_0.mix --beta 1000 --guide fragtr
+#     beam instances/stappert2026/quadratic_buffer/instance_10_3_100_0.mix --beta 1000 --guide frag --tr-weight 0.4
 #   Jobs that fail (error, time or memory limit) are listed in <output.csv>.failed.
 #
 # Environment variables:
 #   JOBS       parallel processes (default: half of the cores); ignored with TIMING=1
-#   TIMING     set to 1 for experiments whose times are reported or whose results depend on time (the SA): one
-#              process at a time, pinned to one core (CPU_CORE, default 2), on a machine with nothing else running
+#   TIMING     set to 1 for experiments whose times are reported: one process at a time, pinned to one core
+#              (CPU_CORE, default 2), on a machine with nothing else running
 #   PINNED     n: n processes, each pinned to its own core (half of them on each socket) and running its share of
-#              the jobs in sequence; for calibrations that depend on time, where all configurations must run under
-#              the same conditions but the times are not reported. Jobs are assigned in turn, so they should take
+#              the jobs in sequence; for experiments whose times are only compared with each other (quality/time
+#              curves, budget fit), not with the timed runs. Jobs are assigned in turn, so they should take
 #              similar times. Overrides JOBS and TIMING
 #   SHARD      k/n: run only the jobs k, k+n, k+2n, ... (k from 1) and write <output.csv>.shard-k-of-n, to split an
 #              experiment across machines; merge the parts with merge_shards.sh

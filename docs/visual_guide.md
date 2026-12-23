@@ -21,7 +21,7 @@ The goal is an output with as few color changes as possible; the first car count
 the output is a merge of the lane contents, limited at every moment by the capacities.
 
 One rule simplifies the search: if the front car of a lane has the color of the last car painted, retrieving it is
-optimal (Stappert et al.), and it costs nothing. The beam search, Epping's DP and the A* apply these **forced
+optimal (Stappert et al.), and it costs nothing. LCBS, RH-DP and the A* apply these **forced
 retrievals** after every decision (`Simulator::greedy_retrieve` in `src/core/state.cpp`), so they only decide the
 other operations.
 
@@ -34,7 +34,7 @@ search finds this solution with 2 (every row is the state after one decision and
 remaining input, the two lanes, the output, and the counters u, cost and u + cost, which equals the row
 number.](figures/worked_example.svg)
 
-The 2s wait in lane 0 while the 1s pass through lane 1. The last column shows the property the beam search is built
+The 2s wait in lane 0 while the 1s pass through lane 1. The last column shows the property LCBS is built
 on. A decision is either a store, which adds one to `u` (cars stored) and costs nothing, or a retrieval that changes
 the color (the free ones were applied before), which adds one to the cost. So after `k` decisions **`u + cost = k`**,
 and every state of a level of the search has the same `u + cost`. Two consequences in `src/solvers/beam_search.cpp`:
@@ -48,10 +48,10 @@ and every state of a level of the search has the same `u + cost`. Two consequenc
 Instance `quadratic_buffer/instance_5_3_100_0.mix`: 100 cars, 5 colors, 3 lanes of 3 cars. Each block below is a run
 of cars of one color, so the number of blocks is the number of color changes:
 
-![The input sequence, with 80 color changes, and the outputs of Epping's DP, with 27, and of the beam search, with
+![The input sequence, with 80 color changes, and the outputs of RH-DP, with 27, and of LCBS, with
 24, the optimum proved by the A*.](figures/input_vs_output.svg)
 
-The same beam search solution over time. Every column is one operation; the rows show the car stored, the content of
+The same LCBS solution over time. Every column is one operation; the rows show the car stored, the content of
 every lane (one row per slot) and the car painted. Cars of one color gather in a lane and leave together:
 
 ![The 200 operations of the solution: when each car is stored, how it moves forward in its lane, and when it is
@@ -104,7 +104,7 @@ under each pair of neighbors of different colors in a lane. Cost 7, h 5, tr 5, s
   | 5 | only in the input | 1 |
   | | **h** | **5** |
 
-- **tr, the transitions inside the lanes** (`lane_transitions` in `src/core/bounds.cpp`): pairs of neighbors of
+- **tr, the color changes within the lanes** (`lane_transitions` in `src/core/bounds.cpp`): pairs of neighbors of
   different colors in a lane (▲). The output changes color at least once between the two cars of a pair, but lanes
   can share these changes, so `tr` is not a bound: it measures how mixed the buffer is. It is the part of the score
   that matters most ([section 7](#7-how-much-each-part-matters)).
@@ -121,7 +121,7 @@ state A   lane 0 = 1 2   lane 1 = 3     key 5|2|2:BC/2:D/
 state B   lane 0 = 3     lane 1 = 1 2   key 5|2|2:BC/2:D/
 ```
 
-## 5. Epping's rolling-horizon DP
+## 5. RH-DP: the rolling-horizon DP adapted from Epping (2004)
 
 ![Six windows of the rolling horizon: each one plans the next six cars and executes the first
 three.](figures/epping_windows.svg)
@@ -140,7 +140,7 @@ window it:
 ## 6. The other solvers
 
 - **`astar`** (`src/solvers/astar.cpp`): exact A* over the same states, with f = cost + h (the fragmentation bound
-  never overestimates) and a bucket queue. It takes an upper bound `--ub`, such as the cost found by the beam search,
+  never overestimates) and a bucket queue. It takes an upper bound `--ub`, such as the cost found by LCBS,
   and prunes every state with f ≥ ub: the first complete state it reaches is optimal, and if the search runs out, ub
   is optimal. Lanes must have equal capacity.
 - **`greedy-paper`** (`src/solvers/greedy.cpp`): the two greedy heuristics of Stappert et al., as published. Both
@@ -154,23 +154,23 @@ window it:
 Mean color changes per instance over the 790 instances of the four sets, from the stored results, with the metric of
 the paper: the mean of the 10 instances of each group, averaged over the 79 groups.
 
-![Bar chart of the mean color changes per instance of each method: greedy 61.2, fill-rate greedy 49.2, Epping's DP
+![Bar chart of the mean color changes per instance of each method: greedy 61.2, fill-rate greedy 49.2, RH-DP
 39.9, LCBS with width 1,000 31.9 and with width 10,000 30.8.](figures/methods.svg)
 
 | Method | Mean color changes per instance | Mean CPU time per instance |
 |---|---|---|
 | Greedy (Stappert et al.) | 61.2 | not timed |
 | Fill-rate greedy (Stappert et al.) | 49.2 | not timed |
-| Epping's DP (bound, window 6, 50,000 states) | 39.9 | 12.1 s |
+| RH-DP (bound, window 6, 50,000 states) | 39.9 | 12.1 s |
 | LCBS, β = 1,000 | 31.9 | 1.2 s |
 | LCBS, β = 10,000 | 30.8 | 13.9 s |
 
 The times are those of the timed runs (one process at a time on a cluster node, see the README).
 
-The ablation runs the beam search with parts of the score removed:
+The ablation runs LCBS with parts of the score removed:
 
 ![Bar chart of the increase in total color changes when part of the score is removed, at width 1,000: cost only
-+44.5 %, no transitions +23.5 %, transitions only to break ties +6.6 %, no bound +2.1 %, simpler bound +0.4
++44.5 %, no within-lane changes +23.5 %, within-lane changes only to break ties +6.6 %, no bound +2.1 %, simpler bound +0.4
 %.](figures/ablation.svg)
 
 | Score at β = 1,000 | Total color changes |
@@ -178,8 +178,8 @@ The ablation runs the beam search with parts of the score removed:
 | cost + h + 0.4 × tr (selected) | reference |
 | distinct colors left instead of h (`--guide lb`) | +0.4 % |
 | cost + 0.4 × tr, no bound (`--guide none`) | +2.1 % |
-| cost + h + 0.001 × tr: transitions only break ties | +6.6 % |
-| cost + h, no transitions (`--tr-weight 0`) | +23.5 % |
+| cost + h + 0.001 × tr: within-lane changes only break ties | +6.6 % |
+| cost + h, no within-lane changes (`--tr-weight 0`) | +23.5 % |
 | cost only (`--guide none --tr-weight 0`) | +44.5 % |
 
 ## 8. Code map
@@ -199,7 +199,7 @@ flowchart TD
     subgraph core ["src/core"]
         instance["instance.cpp<br/>.mix reader"]
         state["state.cpp<br/>State, Simulator,<br/>canonical key"]
-        bounds["bounds.cpp<br/>fragmentation bound,<br/>transitions"]
+        bounds["bounds.cpp<br/>fragmentation bound,<br/>within-lane changes"]
         verify["solution.cpp, verify.cpp<br/>replay and checks"]
     end
     main --> instance

@@ -168,7 +168,7 @@ def fig_worked_example(inst, rep):
 # Score of the beam search
 
 def fig_score():
-    """A state of the search with the two parts of its guide: the fragmentation bound and the transitions."""
+    """A state of the search with the two parts of its guide: the fragmentation bound and the within-lane color changes."""
     C = 5
     remaining = [5, 1, 4, 2, 5, 2]
     lanes = [[1, 1, 2, 1], [2, 3, 3], [3, 1, 2, 2]]  # front first
@@ -191,7 +191,7 @@ def fig_score():
         for x in marks:
             ax.plot([x], [y - 0.66], marker="^", ms=5, color=INK, lw=0)
         n = len(marks)
-        ax.text(7.0, y, f"{n} transition{'s' if n != 1 else ''}", ha="left", va="center", color=INK2)
+        ax.text(7.0, y, f"{n} change{'s' if n != 1 else ''}", ha="left", va="center", color=INK2)
     # The two separate blocks of color 1 in lane 0.
     y = ys[0] + 0.6
     for a, b in [(4.6, 6.4), (2.6, 3.4)]:
@@ -206,7 +206,7 @@ def fig_score():
     ax.text(x, 6.45, "f  =  cost  +  h  +  0.4 × tr", ha="left", va="center", fontsize=12)
     rows = [(f"cost = {cost}", "color changes so far"),
             (f"h = {h}", "fragmentation bound: changes still needed"),
-            (f"tr = {tr}", "color transitions inside the lanes (▲)")]
+            (f"tr = {tr}", "color changes within the lanes (▲)")]
     for k, (a, b) in enumerate(rows):
         yy = 5.0 - 1.0 * k
         ax.text(x, yy, a, ha="left", va="center", fontsize=10)
@@ -235,7 +235,7 @@ def fig_input_vs_output(inst, outputs):
 
 
 # --------------------------------------------------------------------------------------------------------------------
-# Epping's rolling horizon
+# Rolling horizon of RH-DP (Epping, 2004)
 
 def fig_epping_windows(n_cars=100, window=6, shown=6):
     """The windows of the rolling-horizon DP: each one plans `window` cars and executes the first half."""
@@ -266,7 +266,7 @@ def fig_epping_windows(n_cars=100, window=6, shown=6):
     handles = [Rectangle((0, 0), 1, 1, color=ACCENT), Rectangle((0, 0), 1, 1, color=ACCENT_LIGHT)]
     ax.legend(handles, [f"executed (first {window // 2} cars)", f"planned only (the next {window - window // 2})"],
               loc="lower right", frameon=False, fontsize=8, ncol=2, bbox_to_anchor=(1.0, 0.99))
-    fig.suptitle(f"Epping's rolling horizon (window {window})", x=0.012, ha="left", fontsize=9.5, color=INK)
+    fig.suptitle(f"Rolling horizon of RH-DP (window {window})", x=0.012, ha="left", fontsize=9.5, color=INK)
     fig.tight_layout()
     assert len(starts) == 33  # windows for 100 cars, as reported by `paintshop epping` (column `windows`)
     return fig
@@ -283,7 +283,7 @@ def results():
     totals = {
         "Greedy (Stappert et al.)": nbu.set_totals(greedy, ["solver"], "greedy").loc["Total"].iloc[0],
         "Fill-rate greedy (Stappert et al.)": nbu.set_totals(greedy, ["solver"], "greedy_fill").loc["Total"].iloc[0],
-        "Epping's DP (bound, window 6)": nbu.set_totals(ep, ["select"]).loc["Total"].iloc[0],
+        "RH-DP (bound, window 6)": nbu.set_totals(ep, ["select"]).loc["Total"].iloc[0],
     }
     bt = nbu.set_totals(beam, ["beta"]).loc["Total"]
     totals["LCBS, β = 1,000"] = bt[1000]
@@ -293,9 +293,9 @@ def results():
     abl["variant"] = abl["guide"] + ", w=" + abl["tr_weight"].astype(str)
     at = nbu.set_totals(abl, ["variant"]).loc["Total"]
     full = at["frag, w=0.4"]
-    names = {"none, w=0.0": "cost only (no bound, no transitions)",
-             "frag, w=0.0": "no transitions (w = 0)",
-             "frag, w=0.001": "transitions only to break ties (w = 0.001)",
+    names = {"none, w=0.0": "cost only (no bound, no within-lane changes)",
+             "frag, w=0.0": "no within-lane changes (w = 0)",
+             "frag, w=0.001": "within-lane changes only to break ties (w = 0.001)",
              "none, w=0.4": "no bound (cost + 0.4 × tr)",
              "lb, w=0.4": "simpler bound (colors left)"}
     ablation = {names[v]: 100 * (at[v] - full) / full for v in names}
@@ -360,8 +360,8 @@ def main():
         "worked_example.svg": lambda: fig_worked_example(toy_inst, toy_rep),
         "score.svg": lambda: fig_score(),
         "input_vs_output.svg": lambda: fig_input_vs_output(inst, [
-            ("Epping's rolling-horizon DP (bound, window 6)", epping.output()),
-            (f"LCBS beam search (β = 1,000){is_opt}", beam.output())]),
+            ("RH-DP: rolling-horizon DP (bound, window 6)", epping.output()),
+            (f"LCBS (β = 1,000){is_opt}", beam.output())]),
         "buffer_timeline.svg": lambda: ps.plot_timeline(
             inst, beam, f"An LCBS solution (β = 1,000) of {os.path.basename(EXAMPLE)}"),
         "epping_windows.svg": lambda: fig_epping_windows(),

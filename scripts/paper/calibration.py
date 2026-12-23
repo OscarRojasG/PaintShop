@@ -26,7 +26,8 @@ def preliminary_scan(num):
 def lcbs_grid(tables, num):
     """Grid of LCBS (bound x weight x tie-break, width 1000): Table 3 and Table S2."""
     runs = load("beam_tuning/validation_b1000.csv")
-    assert (runs["symmetry"] == "full").all() and (runs["beta"] == 1000).all()
+    assert "symmetry" not in runs or (runs["symmetry"] == "full").all()  # column of files before experiments-v11
+    assert (runs["beta"] == 1000).all()
     runs["tr_weight"] = runs["tr_weight"].astype(float)
     totals = set_totals(runs, ["guide", "tr_weight", "rule"])  # random: averaged over its seeds first
     assert totals.loc["Total"].idxmin() == SELECTED
@@ -81,7 +82,8 @@ def lcbs_grid(tables, num):
 def rhdp_grid(tables, num):
     """Grid of RH-DP (end-state rule x window, M = 50 000): Table 4."""
     runs = load("epping/validation_epping_all_sets.csv")
-    assert (runs["symmetry"] == "full").all() and (runs["max_states"] == 50000).all()
+    assert "symmetry" not in runs or (runs["symmetry"] == "full").all()  # column of files before experiments-v11
+    assert (runs["max_states"] == 50000).all()
     totals = set_totals(runs, ["select", "window"])
     truncated = runs.assign(t=runs["truncated"] > 0).groupby(["select", "window"])["t"].mean() * 100
     order = totals.loc["Total"].sort_values().index

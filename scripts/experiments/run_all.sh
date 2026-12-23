@@ -3,9 +3,9 @@
 # of the scalability set. Not included: the A* runs on 3x3 instances, which need a large-memory machine (exact.sh 3x3).
 #
 # Usage: scripts/experiments/run_all.sh select|costs|timed
-#   select: calibration on the validation set (beam search and Epping's DP). Then check the selection with
+#   select: calibration on the validation set (LCBS and RH-DP). Then check the selection with
 #           scripts/paper/make_paper.py (Section 6.1 of numbers.txt) and set the selected beam search in $BEAM
-#           (common.sh) and Epping's in epping.sh.
+#           (common.sh) and that of RH-DP in epping.sh.
 #   costs:  experiments whose times are not reported, or are only compared with each other (parallel).
 #   timed:  experiments whose times are reported (timing protocol, one process per machine).
 # With SHARD=k/n an experiment can be split across machines (merge the parts with merge_shards.sh).

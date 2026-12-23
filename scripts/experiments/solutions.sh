@@ -7,7 +7,7 @@
 #
 # Usage: scripts/experiments/solutions.sh lcbs|rhdp
 #   lcbs:  beam search with the selected configuration ($BEAM), widths 1k and 10k, four sets of the benchmark.
-#   rhdp:  Epping's DP with the selected configuration (epping.sh), M = 50000, four sets.
+#   rhdp:  RH-DP with the selected configuration (epping.sh), M = 50000, four sets.
 #
 # Solution of instances/stappert2026/<path>.mix: $EXPERIMENTS_DIR/solutions/<method>/<path>.csv.
 source "$(dirname "$0")/common.sh"
