@@ -11,7 +11,7 @@ The PDFs of the papers are not distributed with the repository.
 - **Stappert, Lutz, Goby and Neumann (2026).** Integrating human knowledge through action masking in reinforcement
   learning for operations research. *Computers & Industrial Engineering* 222, 112340. Replication package (B. Lutz,
   figshare, 2026): [doi:10.6084/m9.figshare.33098051](https://doi.org/10.6084/m9.figshare.33098051) (per-instance
-  results used in `notebooks/benchmark.ipynb`, copied in `experiments/literature/lutz2025/`).
+  results used in `scripts/paper/`, copied in `experiments/literature/lutz2025/`).
 - **Epping, T. (2004).** *Color sequencing*. Dissertation (Dr. rer. nat.), Brandenburgische Technische Universität
   Cottbus, Faculty of Mathematics, Natural Sciences and Computer Science; advisor W. Hochstättler; oral examination
   28.10.2004. Chapter 6: color retrieval as multiple sequence alignment (MSA). Chapter 7: exact DP for the flexible

@@ -1,11 +1,11 @@
-"""Helpers of the analysis notebooks: reading the raw results (one CSV line per run, see `build/paintshop header
-<solver>`) into DataFrames, aggregating them per group and per instance set, and formatting the tables.
+"""Helpers of the scripts of the paper: reading the raw results (one CSV line per run, see `build/paintshop header
+<solver>`) into DataFrames and aggregating them per group and per instance set.
 
-Every reported total is a sum of group means (the metric of Stappert et al.): runs are first averaged over the seeds
-of the random tie-break (calibration only; the selected beam search is deterministic), then over the 10 instances of
-each group, and the group means are summed per set.
+Runs are first averaged over the seeds of the random tie-break (calibration only; the selected beam search is
+deterministic), then over the 10 instances of each group. `set_totals` sums the group means of each set; divided by
+the number of groups, the sum is the mean per instance that the paper reports, and ratios of sums equal ratios of
+means.
 """
-import os
 import re
 import sys
 from pathlib import Path
@@ -14,11 +14,10 @@ import numpy as np
 import pandas as pd
 from scipy.stats import wilcoxon
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import settings  # noqa: E402  (paths: settings.env / settings.local.env)
 
 EXPERIMENTS = Path(settings.EXPERIMENTS_DIR)
-FIGURES = EXPERIMENTS / "figures"
 
 # Instance sets of the benchmark (folder -> label), in the order of the paper.
 SETS = {
@@ -75,20 +74,8 @@ def set_totals(df, by, value="cost"):
     return t
 
 
-def group_means(df, by, value="cost", dataset="quadratic_buffer"):
-    """Group means of `value` (seeds averaged) on one set: rows = groups (label), columns = configuration `by`, with
-    a "Sum" row."""
-    d = seed_mean(df[df["set"] == dataset], by, value)
-    g = d.groupby(by + GROUP, sort=False)[value].mean().unstack(by)
-    g.index = [label(c, s, sub) for _, sub, c, s in g.index]
-    g = g.loc[sorted(g.index, key=_group_order)]
-    g.loc["Sum"] = g.sum()
-    return g
 
 
-def rel(table, ref):
-    """Difference (%) of every column of `table` with column `ref`."""
-    return table.sub(table[ref], axis=0).div(table[ref], axis=0) * 100
 
 
 def label(colors, size, subset=""):
@@ -96,9 +83,6 @@ def label(colors, size, subset=""):
     return f"{subset.split('-')[0][:3]}_{s}" if subset else s
 
 
-def _group_order(lab):
-    m = re.match(r"(?:(\w+?)_)?(\d+)_(\d+)(?:x(\d+))?$", lab)
-    return (m[1] or "", int(m[2]), int(m[3]), int(m[4] or 0))
 
 
 def scoreboard(a, b):
@@ -121,9 +105,6 @@ def holm(pvalues):
     return adj
 
 
-def bold_min(s):
-    """Styler helper: the lowest value of a row or column in bold (lower cost is better)."""
-    return ["font-weight: bold" if v == s.min() else "" for v in s]
 
 
 def optima():

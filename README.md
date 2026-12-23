@@ -1,7 +1,8 @@
 # PaintShop
 
-Code and experimental results for the **paint shop problem with a multi-lane FIFO buffer**, fully flexible variant
-([Stappert, Lutz, Brammer and Neumann, EJOR 2026](https://arxiv.org/abs/2504.02644)).
+Code, instances and experimental results of the paper *Lane-Color Beam Search for the paint shop problem with
+flexible multi-lane buffers*, on the **paint shop problem with a multi-lane FIFO buffer**, fully flexible variant
+([Stappert, Lutz, Brammer and Neumann, EJOR 2026](https://doi.org/10.1016/j.ejor.2025.12.017)).
 
 A sequence of N cars arrives at the paint shop and passes through a buffer of L FIFO lanes. At every step, either the
 next car is stored at the back of a lane that is not full, or the car at the front of a non-empty lane is sent to
@@ -13,16 +14,16 @@ problem, the methods and the code in [docs/visual_guide.md](docs/visual_guide.md
 stores the next car at the back of a lane; R sends the front car of a lane to the paint shop.](docs/figures/problem.svg)
 
 The proposed method, LCBS, is a deterministic **beam search** over the full operation space, guided by a
-fragmentation lower bound and the color transitions inside the lanes. On the 790 public instances of Stappert et al.
-it improves on every method of the paper, and it is compared with exact optima and with an adaptation of Epping's
-(2004) rolling-horizon dynamic programming.
+fragmentation lower bound and the color changes within the lanes. On the 790 public instances of Stappert et al.
+it improves on every method of their paper, and it is compared with exact optima and with an adaptation of Epping's
+(2004) rolling-horizon dynamic programming (RH-DP).
 
 ## Methods
 
 | Solver | Description |
 |---|---|
-| `beam` | **Proposed (LCBS).** Beam search over store/retrieve decisions with forced greedy retrievals, duplicate detection and full lane symmetry (states that differ only by a permutation of lanes are merged). Nodes are ranked by cost + fragmentation bound + 0.4 · transitions inside the lanes, then by the number of cars in the buffer (`--guide frag --tr-weight 0.4 --tie-break fill`, the defaults). The other guides and tie-breaks are used by the calibration and the ablation. |
-| `epping` | Rolling-horizon exact DP adapted from Epping (2004, ch. 8) to the fully flexible variant, with full lane symmetry. |
+| `beam` | **Proposed (LCBS).** Beam search over store/retrieve decisions with forced greedy retrievals, duplicate detection and full lane symmetry (states that differ only by a permutation of lanes are merged). Nodes are ranked by cost + fragmentation bound + 0.4 · color changes within the lanes, then by the number of cars in the buffer (`--guide frag --tr-weight 0.4 --tie-break fill`, the defaults). The other guides and tie-breaks are used by the calibration and the ablation. |
+| `epping` | **RH-DP.** Rolling-horizon exact DP adapted from Epping (2004, ch. 8) to the fully flexible variant, with full lane symmetry. |
 | `greedy-paper` | Greedy and fill-rate greedy heuristics of Stappert et al. (supplementary material, Appendix J), implemented literally. |
 | `astar` | Exact A* with the fragmentation bound, given an upper bound (optima of the 2×2 and 3×3 instances). |
 
@@ -37,11 +38,11 @@ src/            C++ sources
 instances/      benchmark instances (stappert2026/: the four sets of Stappert et al.), a validation set with the
                 same structure (validation/), used only to choose the configuration of the methods, and longer
                 sequences for the scalability experiment (scalability/)
-experiments/    raw results of every experiment (one line per run) and the figures generated from them (figures/)
+experiments/    raw results of every experiment (one line per run)
 scripts/
   experiments/    one script per experiment, writing to experiments/
+  paper/          tables, figure data and numbers of the paper, generated from experiments/
   utils/          instance generators, drawing of solutions and the figures of the visual guide
-notebooks/      analysis notebooks (tables and figures) and their helpers
 tests/          regression and invariance tests
 docs/           problem formulation, visual guide (figures in figures/), research log and references
 ```
@@ -62,7 +63,7 @@ solvers are deterministic (the random tie-break of the calibration is a seeded h
 test (`python tests/regression.py`) reproduces the stored results exactly on two machines with different CPUs (the
 cluster where they were obtained and a workstation).
 
-The analysis notebooks need Python with pandas, SciPy, matplotlib and Jupyter:
+The scripts of the paper and the figures of the visual guide need Python with pandas, SciPy and matplotlib:
 
 ```bash
 python -m venv .venv
@@ -122,21 +123,20 @@ python scripts/utils/generate_instances.py --colors 10 --lanes 4 --capacity 4 --
 
 ## Reproducing the results
 
-### Tables
+### Tables, figures and numbers of the paper
 
 The raw results of all the experiments are included in `experiments/` (one CSV file per experiment and instance set),
-so the tables and figures can be regenerated directly from the notebooks in `notebooks/` (they are stored with their
-outputs; helpers in `notebooks/utils.py`, published values of the paper in `notebooks/paper_data.py`):
+so the tables and figures of the paper can be regenerated directly from them:
 
 ```bash
-cd notebooks
-jupyter nbconvert --to notebook --execute --inplace validation.ipynb benchmark.ipynb
+python scripts/paper/make_paper.py --out build/paper
 ```
 
-| Notebook | Contents |
-|---|---|
-| `validation.ipynb` | Selection of every configuration on the validation set: preliminary scan and grid of the beam search (bound, transition weight, tie-break), tie-break rules, Epping's DP |
-| `benchmark.ipynb` | Main results against the paper (5 min and 10 h), other sets, per-instance comparison with the published results, optimality gap, ablation of the guide, Epping's DP, small widths, flow continuity (run cap), quality/time curves of the beam search and Epping's DP (`experiments/figures/quality_time.*`) |
+It writes the rows of every table of the paper and of its Supplementary Material (`tables/*.tex`), the curves of the
+quality/time figure (`figures/data/*.dat`) and `numbers.txt`, with every other number quoted in the text, by section.
+There is one module per section of the paper (`methodology.py`, `calibration.py`, `benchmark.py`, `quality_time.py`,
+`scalability.py`, `ablation.py`, `flow.py`); the helpers that read the results are in `scripts/paper/utils.py`, and
+the values published by Stappert et al. in `scripts/paper/paper_data.py`.
 
 ### Experiments
 
@@ -158,13 +158,14 @@ echo "DATA_DIR=/path/to/data/PaintShop" > settings.local.env   # then copy insta
 
 | Script | Experiments |
 |---|---|
-| `beam_tuning.sh prelim\|tune` | Calibration of the beam search on the validation set (bound × transition weight × tie-break) |
+| `beam_tuning.sh prelim\|tune` | Calibration of the beam search on the validation set (bound × weight w of the within-lane color changes × tie-break) |
 | `beam.sh main\|other\|small\|ablation\|curve` | Selected beam search: widths 1k and 10k on the main and the other sets (timed), widths 1–100 (timed), ablation of the guide, quality/time curve |
 | `epping.sh validation\|benchmark\|budget-fit\|curve` | Epping's DP: selection of the configuration on the validation set, benchmark (timed), budgets matching the beam search curve, quality/time curve |
 | `greedy.sh` | Greedy heuristics of the paper on every set |
 | `flow.sh` | Longest exclusive run and its cap (exact feasibility pruning, no parameter) |
 | `exact.sh 2x2\|3x3` | A* on every 2×2 or 3×3 instance (3×3 needs more than 100 GB of memory for 15 colors) |
 | `scalability.sh pilot\|lcbs\|rhdp` | LCBS (widths 1k and 10k) and RH-DP on the scalability set (N = 500 and 1000, timed): a pilot on one instance per group, then every instance |
+| `solutions.sh lcbs\|rhdp` | Solution files (every operation) of LCBS (widths 1k and 10k) and RH-DP on the benchmark, in `experiments/solutions/` |
 | `tie_break.sh` | Sensitivity of the benchmark results to the tie-break rule (not reported) |
 | `run_all.sh select\|costs\|timed` | Calibration on the validation set, then the benchmark (except A* on 3×3) |
 
@@ -192,3 +193,10 @@ See [experiments/README.md](experiments/README.md) for the provenance of each re
 The instances of Stappert et al. are distributed under the CC BY 4.0 license
 ([Mendeley Data, doi:10.17632/zbg64f6vb3.1](https://doi.org/10.17632/zbg64f6vb3.1)); see
 [instances/stappert2026/SOURCE.md](instances/stappert2026/SOURCE.md).
+
+## License
+
+The code, the instances we generated and the results of this repository are licensed under the
+[Creative Commons Attribution 4.0 International license (CC BY 4.0)](LICENSE). The material of third parties keeps
+its own license and attribution: the instances of Stappert et al. in `instances/stappert2026/` and their published
+results in `experiments/literature/lutz2025/`, both under CC BY 4.0 (see the `SOURCE.md` file of each folder).

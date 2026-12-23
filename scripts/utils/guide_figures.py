@@ -3,8 +3,8 @@
 Usage (from the repository root, after building):  python scripts/utils/guide_figures.py [--out docs/figures]
 
 The solutions drawn are computed with build/paintshop (written with --solution-out, then replayed and checked), and the
-charts of results read the stored results in experiments/ with the helpers of the analysis notebooks (sums of group
-means, as in notebooks/benchmark.ipynb). Rerunning the script rewrites the same files.
+charts of results read the stored results in experiments/ with the helpers of the scripts of the paper
+(scripts/paper/utils.py; means per instance, as in the paper). Rerunning the script rewrites the same files.
 """
 import argparse
 import importlib.util
@@ -25,8 +25,8 @@ BIN = ROOT / "build" / "paintshop"
 sys.path.insert(0, str(ROOT / "scripts"))
 import settings  # noqa: E402  (paths: settings.env / settings.local.env)
 
-# Helpers of the analysis notebooks (notebooks/utils.py), loaded under another name.
-_spec = importlib.util.spec_from_file_location("notebook_utils", ROOT / "notebooks" / "utils.py")
+# Helpers of the scripts of the paper (scripts/paper/utils.py), loaded under another name.
+_spec = importlib.util.spec_from_file_location("paper_utils", ROOT / "scripts" / "paper" / "utils.py")
 nbu = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(nbu)
 
@@ -36,6 +36,7 @@ TOY = "3 3\n2 2\n1 2 1 2 1 2\n"  # 6 cars of 2 colors, 2 lanes of 2 cars
 ACCENT = "#257de0"  # proposed method; sequential ramp of the same hue below
 ACCENT_LIGHT = "#b6d5f8"
 DIMMED = "#9c9c9c"  # the other methods
+N_GROUPS = 79  # groups of ten instances in the benchmark
 
 
 def solve(instance, solver, *options):
@@ -275,7 +276,7 @@ def fig_epping_windows(n_cars=100, window=6, shown=6):
 # Results (stored in experiments/)
 
 def results():
-    """Totals over the four sets (sums of group means, the metric of notebooks/benchmark.ipynb)."""
+    """Mean color changes per instance on the four sets (the metric of the paper), and the ablation (%)."""
     greedy = nbu.load("greedy/greedy_paper_quadratic.csv", "greedy/greedy_paper_other_sets.csv")
     ep = nbu.load("epping/epping_benchmark.csv", select="bound", window=6, max_states=50000)
     beam = nbu.load("beam/beam_quadratic.csv", "beam/beam_other_sets.csv")
@@ -287,6 +288,7 @@ def results():
     bt = nbu.set_totals(beam, ["beta"]).loc["Total"]
     totals["LCBS, β = 1,000"] = bt[1000]
     totals["LCBS, β = 10,000"] = bt[10000]
+    totals = {k: v / N_GROUPS for k, v in totals.items()}  # sum of the group means / number of groups
     abl = nbu.load("ablation/beam_ablation.csv", "beam/beam_quadratic.csv", "beam/beam_other_sets.csv", beta=1000)
     abl["variant"] = abl["guide"] + ", w=" + abl["tr_weight"].astype(str)
     at = nbu.set_totals(abl, ["variant"]).loc["Total"]
@@ -322,8 +324,8 @@ def hbars(labels, values, colors, fmt, title, width=7.6):
 def fig_methods(totals):
     labels = list(totals)
     return hbars(labels, [totals[k] for k in labels], [ACCENT if "LCBS" in k else DIMMED for k in labels],
-                 lambda v: f"{v:,.1f}",
-                 "Total color changes on the 790 instances (sum of group means; lower is better)")
+                 lambda v: f"{v:.1f}",
+                 "Mean color changes per instance on the 790 instances (lower is better)")
 
 
 def fig_ablation(ablation):

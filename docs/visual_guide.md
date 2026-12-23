@@ -151,20 +151,19 @@ window it:
 
 ## 7. How much each part matters
 
-Totals over the 790 instances of the four sets, from the stored results. The metric is the one of
-`notebooks/benchmark.ipynb` (and of Stappert et al.): the mean of the 10 instances of each group, summed over the
-groups.
+Mean color changes per instance over the 790 instances of the four sets, from the stored results, with the metric of
+the paper: the mean of the 10 instances of each group, averaged over the 79 groups.
 
-![Bar chart of the total color changes per method: greedy 4,833.6, fill-rate greedy 3,888.7, Epping's DP 3,153.3,
-LCBS with width 1,000 2,519.2 and with width 10,000 2,431.9.](figures/methods.svg)
+![Bar chart of the mean color changes per instance of each method: greedy 61.2, fill-rate greedy 49.2, Epping's DP
+39.9, LCBS with width 1,000 31.9 and with width 10,000 30.8.](figures/methods.svg)
 
-| Method | Sum of group means | Mean CPU time per instance |
+| Method | Mean color changes per instance | Mean CPU time per instance |
 |---|---|---|
-| Greedy (Stappert et al.) | 4,833.6 | not timed |
-| Fill-rate greedy (Stappert et al.) | 3,888.7 | not timed |
-| Epping's DP (bound, window 6, 50,000 states) | 3,153.3 | 12.1 s |
-| LCBS, β = 1,000 | 2,519.2 | 1.2 s |
-| LCBS, β = 10,000 | 2,431.9 | 13.9 s |
+| Greedy (Stappert et al.) | 61.2 | not timed |
+| Fill-rate greedy (Stappert et al.) | 49.2 | not timed |
+| Epping's DP (bound, window 6, 50,000 states) | 39.9 | 12.1 s |
+| LCBS, β = 1,000 | 31.9 | 1.2 s |
+| LCBS, β = 10,000 | 30.8 | 13.9 s |
 
 The times are those of the timed runs (one process at a time on a cluster node, see the README).
 
@@ -217,7 +216,7 @@ flowchart LR
     scripts["scripts/experiments/*.sh<br/>one script per experiment"] --> jobs["run_jobs.sh<br/>parallel or timed runs"]
     jobs --> bin["build/paintshop<br/>one CSV row per run"]
     bin --> csv["experiments/*/*.csv"]
-    csv --> nb["notebooks/*.ipynb<br/>tables and figures"]
+    csv --> nb["scripts/paper/make_paper.py<br/>tables, figure data and<br/>numbers of the paper"]
     csv --> tests["tests/regression.py<br/>same results with<br/>the current build"]
     csv --> guide["scripts/utils/guide_figures.py<br/>charts of this guide"]
 ```
@@ -231,6 +230,6 @@ python scripts/utils/guide_figures.py   # writes docs/figures/*.svg
 ```
 
 The script solves the two example instances with `build/paintshop`, replays and checks the solutions, and reads the
-charts' numbers from `experiments/` with the helpers of the notebooks; rerunning it rewrites the same files. The
+charts' numbers from `experiments/` with the helpers of `scripts/paper/utils.py`; rerunning it rewrites the same files. The
 colors of the cars are five hues that stay distinguishable in every pair, also under protanopia and deuteranopia,
 and the number on each car identifies its color without relying on hue.

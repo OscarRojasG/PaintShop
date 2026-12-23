@@ -8,7 +8,7 @@
 #           1e-1, 1}, tie-break random:1, on the 170 validation instances of the main set.
 #   tune:   grid bound (none, lb, frag) x w (0, 0.001, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.7, 1) x tie-break (five
 #           deterministic rules and random:1-5, which counts as one rule with the mean over its seeds) on the 790
-#           validation instances. Selection (notebooks/validation.ipynb): the configuration with the lowest total
+#           validation instances. Selection (scripts/paper/calibration.py): the configuration with the lowest total
 #           cost is the proposed method ($BEAM of common.sh); the best configuration of each bound is used by the
 #           ablation of the guide (beam.sh ablation).
 source "$(dirname "$0")/common.sh"

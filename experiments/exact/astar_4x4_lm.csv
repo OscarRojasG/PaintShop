@@ -1,0 +1,2 @@
+instance,solver,ub,cost,optimal,ub_proven,lower_bound,states,time,max_rss_kb
+instances/stappert2026/imbalanced_color_distributions/linear-decay_0.08/instance_5_4_100_1.mix,astar,14,,0,,12,3500000001,17746.45,479316348

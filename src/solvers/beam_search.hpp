@@ -17,7 +17,7 @@ namespace paintshop {
 //   none : no bound (cost only: criterion of Epping's rolling-horizon DP; used for the ablation)
 // Since costs and bounds are integers, a w below 1 / (maximum transitions) only breaks ties between equal cost + h.
 // Optionally, a cap K on the length of exclusive store/retrieve runs (flow continuity, Stappert et al. Sec. 6.6).
-// The defaults are the configuration selected on the validation set (notebooks/validation.ipynb).
+// The defaults are the configuration selected on the validation set (scripts/paper/calibration.py).
 struct BeamSearchParams {
     int beta = 1000;
     std::string guide = "frag";

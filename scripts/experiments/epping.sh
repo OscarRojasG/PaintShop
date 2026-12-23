@@ -3,7 +3,7 @@
 #
 # Usage: scripts/experiments/epping.sh validation|benchmark|budget-fit|curve
 #   validation: end-state rule (cost, bound) x window (4, 6, 8), M = 50000 states per window, on the four validation
-#               sets. Selection: lowest total cost (notebooks/validation.ipynb): (bound, 6).
+#               sets. Selection: lowest total cost (scripts/paper/calibration.py): (bound, 6).
 #   benchmark:  the selected configuration on the four sets of the benchmark, with the timing protocol (TIMING=1).
 #   budget-fit: time vs M (500 to 300k) of the selected configuration on the 170 validation instances of the main set,
 #               PINNED like the curve of the beam search, to choose the budgets of the curve.
