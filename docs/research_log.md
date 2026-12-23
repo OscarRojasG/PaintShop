@@ -709,4 +709,12 @@ minutes. With 8.75 times the expanded states of the pilot, the A* did not comple
 needs levels 12 and 13 complete; linear 0.08 is out, and so are the other groups, which have more levels left.
 
 Decision: task C is closed. The paper keeps the optima of 2x2 and 3x3
-only and says nothing of 4x4 (neither optima nor bounds: the bounds above stay only here).
+only; of 4x4 it only says that the A* proved no optimum within 3.5 billion expanded states, with the memory of the LM
+run (revision of 2026-12-22). The bounds above stay only here.
+
+### 2026-12-21 — Sensitivity to w on the benchmark
+
+LCBS with β = 1000 and the selected configuration except w, for w ∈ {0.2, 0.3, 0.4, 0.5, 0.7}, on the 790 benchmark
+instances (code of main 7f1ba07). The costs with w = 0.4 equal those of `experiments/beam/`. Results in
+`experiments/beam/w_sensitivity_benchmark_beta1000.csv`; quoted in the ablation section of the paper. Only costs are
+reported, since the times were not measured under the timing protocol.
